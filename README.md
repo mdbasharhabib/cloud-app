@@ -1,18 +1,22 @@
 # Cloud App
 
-Free web tools for everyone — download helper, internet speed test and free call links, all in one place.
+Free cloud storage web app using the Telegram Bot API.
 
-Live site: https://velinkbd.vercel.app/
+Upload files from the browser and store them in your own Telegram chat or channel — no paid storage needed.
 
 ## Features
-- Social media video / photo / audio download helper
-- Internet speed test (download, upload, ping) — open to everyone, no login needed
-- Free audio/video call by unique link or code
-- Bangla / English interface
-- Works on mobile and desktop, installable as an app
+- Upload files to Telegram via `sendDocument`
+- Download files back via `getFile`
+- Bot token stored only in your browser (localStorage)
+- Works on mobile and desktop
 
-## About
-Velink BD is maintained by MD BASHAR. The goal is simple, free tools that work well on any device, including older Android phones.
+## Setup
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy the bot token.
+2. Get your chat ID (message the bot, then check `getUpdates`, or use a channel ID).
+3. Open `index.html`, enter token + chat ID, and upload.
+
+## Limits
+Telegram Bot API limits apply (bot uploads up to 50 MB).
 
 ## License
 MIT

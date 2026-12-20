@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloud App — Free Telegram Cloud Storage</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b1220;color:#e8eefc;margin:0;padding:24px}main{max-width:720px;margin:auto}h1{margin:0 0 8px}.card{background:#141f38;border-radius:16px;padding:20px;margin:16px 0}input,button{width:100%;padding:12px;border-radius:10px;border:1px solid #2b3c63;margin:6px 0;box-sizing:border-box}button{background:#38bdf8;color:#042033;font-weight:700;cursor:pointer}a{color:#7dd3fc}small{color:#9fb2d8}</style></head>
+<body><main><h1>☁️ Cloud App</h1><p>Free cloud storage using the Telegram Bot API. Files are stored in your own Telegram chat/channel.</p>
+<div class="card"><h3>1. Connect Telegram bot</h3>
+<input id="token" type="password" placeholder="Telegram bot token (from @BotFather)">
+<input id="chat" placeholder="Chat ID (your Telegram user/channel ID)">
+<button onclick="save()">Save on this device</button><small>Token is stored only in this browser, never sent anywhere except api.telegram.org.</small></div>
+<div class="card"><h3>2. Upload file</h3><input id="file" type="file"><button onclick="upload()">Upload to Telegram</button><p id="status"></p></div>
+<div class="card"><h3>My files</h3><div id="list"></div></div></main>
+<script>
+const $=id=>document.getElementById(id);
+token.value=localStorage.getItem('ca_token')||'';chat.value=localStorage.getItem('ca_chat')||'';
+function save(){localStorage.setItem('ca_token',token.value.trim());localStorage.setItem('ca_chat',chat.value.trim());status.textContent='Saved.'}
+function files(){return JSON.parse(localStorage.getItem('ca_files')||'[]')}
+function render(){list.innerHTML=files().map((f,i)=>`<p>${f.name} <button onclick="download(${i})">Download</button></p>`).join('')||'<small>No files yet.</small>'}
+async function upload(){const f=file.files[0];if(!f)return alert('Choose a file');
+ const fd=new FormData();fd.append('chat_id',chat.value.trim());fd.append('document',f);
+ status.textContent='Uploading...';
+ const r=await fetch(`https://api.telegram.org/bot${token.value.trim()}/sendDocument`,{method:'POST',body:fd});
+ const j=await r.json();if(!j.ok){status.textContent='Error: '+j.description;return}
+ const doc=j.result.document;const a=files();a.push({name:doc.file_name||f.name,id:doc.file_id});localStorage.setItem('ca_files',JSON.stringify(a));status.textContent='Uploaded.';render()}
+async function download(i){const f=files()[i];
+ const r=await fetch(`https://api.telegram.org/bot${token.value.trim()}/getFile?file_id=${f.id}`);const j=await r.json();
+ if(!j.ok)return alert(j.description);location.href=`https://api.telegram.org/file/bot${token.value.trim()}/${j.result.file_path}`}
+render();
+</script></body></html>
