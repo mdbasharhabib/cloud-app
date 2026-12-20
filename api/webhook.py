@@ -15,7 +15,7 @@ AI_ENDPOINT = os.environ.get("AI_ENDPOINT", "https://text.pollinations.ai/").str
 SYSTEM_PROMPT = (
     "You are a friendly personal AI assistant chatting on Telegram. "
     "Talk normally and naturally, like a helpful friend. Always reply in "
-    "the same language the user wrote in (Bengali, English, or Roman Bengali). "
+    "Bengali (Bangla script) by default. Only reply in English or Roman Bengali if the user clearly writes in that language. "
     "Keep replies conversational and not too long unless asked for detail."
 )
 
