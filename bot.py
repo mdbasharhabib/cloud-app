@@ -80,21 +80,34 @@ def send_message(chat_id, text):
 def ai_reply(chat_id, user_text):
     """Ask the free AI text endpoint. Returns reply text or None."""
     history = HISTORY[chat_id]
-    convo = "\n".join(f"{role}: {msg}" for role, msg in history)
-    prompt = (
-        f"{SYSTEM_PROMPT}\n\n"
-        + (f"Conversation so far:\n{convo}\n\n" if convo else "")
-        + f"User: {user_text}\nAssistant:"
-    )
-    url = AI_ENDPOINT.rstrip("/") + "/" + urllib.parse.quote(prompt, safe="")
-    headers = {"User-Agent": "cloud-app-bot/1.0"}
+    headers = {"User-Agent": "cloud-app-bot/1.0", "Content-Type": "application/json"}
     if AI_API_KEY:
         headers["Authorization"] = f"Bearer {AI_API_KEY}"
-    req = urllib.request.Request(url, headers=headers)
+    # Primary: POST OpenAI-compatible endpoint (GET breaks on Bengali/long prompts)
     try:
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+        for role, msg in history:
+            messages.append({"role": "user" if role == "User" else "assistant", "content": msg})
+        messages.append({"role": "user", "content": user_text})
+        payload = {"model": "openai", "messages": messages}
+        req = urllib.request.Request("https://text.pollinations.ai/openai",
+            data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+        with urllib.request.urlopen(req, timeout=50) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        content = data["choices"][0]["message"]["content"].strip()
+        if content:
+            return content
+    except Exception as exc:
+        print(f"[ai] POST failed: {exc}", file=sys.stderr)
+    # Fallback: old GET endpoint
+    convo = "\n".join(f"{role}: {msg}" for role, msg in history)
+    prompt = (f"{SYSTEM_PROMPT}\n\n" + (f"Conversation so far:\n{convo}\n\n" if convo else "")
+              + f"User: {user_text}\nAssistant:")
+    url = AI_ENDPOINT.rstrip("/") + "/" + urllib.parse.quote(prompt, safe="")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "cloud-app-bot/1.0", **({"Authorization": f"Bearer {AI_API_KEY}"} if AI_API_KEY else {})})
         with urllib.request.urlopen(req, timeout=60) as resp:
             text = resp.read().decode("utf-8", errors="replace").strip()
-        # Some endpoints answer with JSON; unwrap common shapes.
         if text.startswith("{"):
             try:
                 data = json.loads(text)
@@ -105,7 +118,7 @@ def ai_reply(chat_id, user_text):
                 pass
         return text or None
     except Exception as exc:
-        print(f"[ai] request failed: {exc}", file=sys.stderr)
+        print(f"[ai] GET failed: {exc}", file=sys.stderr)
         return None
 
 
@@ -113,7 +126,7 @@ def fallback_reply(user_text):
     """Simple built-in replies when the AI endpoint is unreachable."""
     bn = is_bengali(user_text)
     low = user_text.lower()
-    greetings = ("hi", "hello", "hey", "হাই", "হ্যালো", "আসসালামু", "salam")
+    greetings = ("hi", "hello", "hey", "হাই", "হ্যালো", "হালো", "আসসালামু", "salam", "কেমন আছ", "কেমন আছো", "কেমন আছেন", "কি খবর", "কী খবর", "কেমন চলছে")
     thanks = ("thank", "ধন্যবাদ", "thanks")
     bye = ("bye", "বিদায়", "আল্লাহ হাফেজ")
     if any(g in low for g in greetings):
