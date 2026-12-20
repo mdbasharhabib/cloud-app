@@ -25,6 +25,33 @@ storage, no server, a single HTML file with no dependencies.
    in a browser and copy `chat.id`.
 4. Open `index.html`, tap ⚙️, enter the token and chat ID, and start chatting.
 
+## AI Chat Bot (`bot.py`)
+`bot.py` turns your Telegram bot into a friendly personal AI: message it
+normally and it replies conversationally in Bengali or English, matching
+your language. It long-polls the Telegram Bot API and uses a free AI text
+endpoint (Pollinations by default), with simple built-in fallback replies
+if the AI service is unreachable. Commands: `/start`, `/help`.
+
+Run it (Python 3, no extra dependencies):
+
+```bash
+# 1. Create a bot with @BotFather and copy the token
+# 2. Set the token as an environment variable
+export TELEGRAM_BOT_TOKEN="your-token-here"   # Linux/macOS
+#    set TELEGRAM_BOT_TOKEN=your-token-here    # Windows cmd
+# 3. Start the bot
+python bot.py
+```
+
+Optional: `AI_API_KEY` if your AI endpoint needs a key, and `AI_ENDPOINT`
+to use a different AI text endpoint.
+
+> ⚠️ **Safety: never share your bot token with anyone, and never put it in
+> code or commit it to GitHub.** Anyone with the token can fully control
+> your bot. If a token ever leaks, revoke it immediately in @BotFather
+> (`/revoke`) and generate a new one. The token is read only from the
+> `TELEGRAM_BOT_TOKEN` environment variable.
+
 ## Limits
 Telegram Bot API limits apply: bot uploads up to 50 MB, downloads up to 20 MB.
 `getUpdates` only returns recent messages sent to the bot, so older history
