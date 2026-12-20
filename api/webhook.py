@@ -9,7 +9,7 @@ Stdlib only. Token is read only from the environment, never hardcoded.
 import json, os, sys, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler
 
-TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+TOKEN = (os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("TELEGRAM_BOT_TOOEN") or "").strip()
 AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
 AI_ENDPOINT = os.environ.get("AI_ENDPOINT", "https://text.pollinations.ai/").strip()
 SYSTEM_PROMPT = (
