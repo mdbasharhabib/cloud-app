@@ -41,13 +41,28 @@ def send(chat_id, text):
         tg("sendMessage", {"chat_id": chat_id, "text": text[i:i+4000]})
 
 def ai_reply(user_text):
-    prompt = f"{SYSTEM_PROMPT}\n\nUser: {user_text}\nAssistant:"
-    url = AI_ENDPOINT.rstrip("/") + "/" + urllib.parse.quote(prompt, safe="")
-    headers = {"User-Agent": "cloud-app-bot/1.0"}
+    headers = {"User-Agent": "cloud-app-bot/1.0", "Content-Type": "application/json"}
     if AI_API_KEY:
         headers["Authorization"] = f"Bearer {AI_API_KEY}"
+    # Primary: POST OpenAI-compatible endpoint (GET breaks on Bengali/long prompts)
     try:
-        req = urllib.request.Request(url, headers=headers)
+        payload = {"model": "openai", "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user_text}]}
+        req = urllib.request.Request("https://text.pollinations.ai/openai",
+            data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+        with urllib.request.urlopen(req, timeout=50) as r:
+            data = json.loads(r.read().decode("utf-8", "replace"))
+        content = data["choices"][0]["message"]["content"].strip()
+        if content:
+            return content
+    except Exception as exc:
+        print(f"[ai] POST failed: {exc}", file=sys.stderr)
+    # Fallback: old GET endpoint
+    prompt = f"{SYSTEM_PROMPT}\n\nUser: {user_text}\nAssistant:"
+    url = AI_ENDPOINT.rstrip("/") + "/" + urllib.parse.quote(prompt, safe="")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "cloud-app-bot/1.0", **({"Authorization": f"Bearer {AI_API_KEY}"} if AI_API_KEY else {})})
         with urllib.request.urlopen(req, timeout=45) as r:
             text = r.read().decode("utf-8", "replace").strip()
         if text.startswith("{"):
@@ -60,12 +75,12 @@ def ai_reply(user_text):
                 pass
         return text or None
     except Exception as exc:
-        print(f"[ai] failed: {exc}", file=sys.stderr)
+        print(f"[ai] GET failed: {exc}", file=sys.stderr)
         return None
 
 def fallback(user_text):
     bn, low = is_bengali(user_text), user_text.lower()
-    if any(g in low for g in ("hi", "hello", "hey", "হাই", "হ্যালো", "আসসালামু", "salam")):
+    if any(g in low for g in ("hi", "hello", "hey", "হাই", "হ্যালো", "হালো", "আসসালামু", "salam", "কেমন আছ", "কেমন আছো", "কেমন আছেন", "কি খবর", "কী খবর", "কেমন চলছে")):
         return "হ্যালো! কেমন আছো? আজ কী নিয়ে কথা বলতে চাও?" if bn else "Hello! How are you? What would you like to talk about?"
     if any(t in low for t in ("thank", "ধন্যবাদ")):
         return "স্বাগতম! আর কিছু লাগলে বলো।" if bn else "You're welcome! Anything else?"
