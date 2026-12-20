@@ -59,3 +59,23 @@ shown in the app comes from this browser's local storage.
 
 ## License
 MIT
+
+## Deploy the AI bot free on Vercel (webhook, 24/7)
+`api/webhook.py` is the same AI chat bot as a Vercel serverless function.
+Telegram sends each message to it by webhook, so it works all day on
+Vercel's free plan — no computer needs to stay on.
+
+1. Go to [vercel.com](https://vercel.com), **Add New → Project**, and
+   import this GitHub repository (`cloud-app`). No build settings needed.
+2. In the Vercel project: **Settings → Environment Variables**, add
+   `TELEGRAM_BOT_TOKEN` with your bot token as the value. (Optional:
+   `AI_API_KEY`, `AI_ENDPOINT`.) Then **Deploy** (or redeploy).
+3. Tell Telegram where to send messages — open this URL once in a
+   browser, replacing `<TOKEN>` and `<project>`:
+   `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://<project>.vercel.app/api/webhook`
+   You should see `{"ok":true,...}`.
+4. Message your bot on Telegram — it replies in Bengali or English.
+   Commands: `/start`, `/help`.
+
+> ⚠️ Put the token only in Vercel's Environment Variables — never in
+> code, never in GitHub, and never share it with anyone.
