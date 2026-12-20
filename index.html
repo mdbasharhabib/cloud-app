@@ -1,27 +1,267 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cloud App — Free Telegram Cloud Storage</title>
-<style>body{font-family:system-ui,sans-serif;background:#0b1220;color:#e8eefc;margin:0;padding:24px}main{max-width:720px;margin:auto}h1{margin:0 0 8px}.card{background:#141f38;border-radius:16px;padding:20px;margin:16px 0}input,button{width:100%;padding:12px;border-radius:10px;border:1px solid #2b3c63;margin:6px 0;box-sizing:border-box}button{background:#38bdf8;color:#042033;font-weight:700;cursor:pointer}a{color:#7dd3fc}small{color:#9fb2d8}</style></head>
-<body><main><h1>☁️ Cloud App</h1><p>Free cloud storage using the Telegram Bot API. Files are stored in your own Telegram chat/channel.</p>
-<div class="card"><h3>1. Connect Telegram bot</h3>
-<input id="token" type="password" placeholder="Telegram bot token (from @BotFather)">
-<input id="chat" placeholder="Chat ID (your Telegram user/channel ID)">
-<button onclick="save()">Save on this device</button><small>Token is stored only in this browser, never sent anywhere except api.telegram.org.</small></div>
-<div class="card"><h3>2. Upload file</h3><input id="file" type="file"><button onclick="upload()">Upload to Telegram</button><p id="status"></p></div>
-<div class="card"><h3>My files</h3><div id="list"></div></div></main>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cloud App — Telegram Cloud Storage</title>
+<meta name="description" content="Free cloud storage and messaging using the Telegram Bot API.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0e1621;--panel:#17212b;--panel2:#1c2b3a;--line:#243447;--text:#e8eef5;--muted:#8aa0b5;--accent:#2aabee;--in:#182533;--out:#2b5278}
+html,body{height:100%}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+#app{display:flex;height:100dvh}
+#sidebar{width:340px;flex:0 0 340px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.side-head{padding:14px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.logo{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#1e7fc4);display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 40px}
+.side-head h1{font-size:17px}.side-head small{color:var(--muted)}
+#langBtn{margin-left:auto;background:var(--panel2);border:1px solid var(--line);padding:6px 12px;border-radius:999px;font-size:13px}
+.search{padding:10px 12px}.search input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:9px 14px;outline:none}
+#chatList{flex:1;overflow-y:auto}
+.chat-item{display:flex;gap:12px;padding:12px 16px;cursor:pointer;align-items:center}
+.chat-item:hover,.chat-item.active{background:var(--panel2)}
+.avatar{width:48px;height:48px;border-radius:50%;flex:0 0 48px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff}
+.meta{flex:1;min-width:0}.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.preview{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-foot{padding:12px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.5}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+.chat-head{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:12px}
+#backBtn{display:none;font-size:22px;padding:4px 8px}
+.chat-head .avatar{width:42px;height:42px;flex-basis:42px;font-size:19px}
+.status{color:var(--muted);font-size:13px}
+.head-actions{margin-left:auto;display:flex;gap:6px}
+.icon-btn{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px}
+.icon-btn:hover{background:var(--panel2)}
+#messages{flex:1;overflow-y:auto;padding:18px 14px;display:flex;flex-direction:column;gap:8px;background:radial-gradient(ellipse at top,#12202f,#0e1621 70%)}
+.day{align-self:center;background:#1c2b3a;color:var(--muted);font-size:12px;padding:4px 12px;border-radius:999px}
+.bubble{max-width:min(620px,82%);padding:9px 12px 7px;border-radius:14px;line-height:1.45;word-wrap:break-word;white-space:pre-wrap}
+.bubble.in{align-self:flex-start;background:var(--in);border-bottom-left-radius:4px}
+.bubble.out{align-self:flex-end;background:var(--out);border-bottom-right-radius:4px}
+.bubble .time{display:block;text-align:right;font-size:11px;color:#a9c3dc;margin-top:3px}
+.bubble img{max-width:100%;border-radius:10px;display:block;margin-bottom:4px}
+.file-row{display:flex;gap:10px;align-items:center}
+.file-ic{width:42px;height:42px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:19px;flex:0 0 42px}
+.dl{background:rgba(255,255,255,.14);padding:5px 12px;border-radius:999px;font-size:13px;margin-top:6px}
+.empty{margin:auto;text-align:center;color:var(--muted);max-width:380px;line-height:1.6;padding:20px}
+.empty .big{font-size:52px;margin-bottom:10px}
+#composer{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end}
+#attachBtn{font-size:22px;width:44px;height:44px;border-radius:50%;flex:0 0 44px}
+#textInput{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:11px 16px;resize:none;outline:none;max-height:130px}
+#sendBtn{width:46px;height:46px;border-radius:50%;background:var(--accent);color:#fff;font-size:20px;flex:0 0 46px}
+#sendBtn:disabled{opacity:.5}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+#overlay.open{display:flex}
+.modal{background:var(--panel);border-radius:18px;padding:22px;width:min(440px,100%);max-height:92dvh;overflow-y:auto}
+.modal h2{font-size:18px;margin-bottom:6px}.modal p{color:var(--muted);font-size:13px;line-height:1.55}
+.modal label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+.modal input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 13px;outline:none}
+.modal ol{margin:12px 0 0 18px;color:var(--muted);font-size:13px;line-height:1.7}
+.btn-row{display:flex;gap:10px;margin-top:18px}.btn{flex:1;padding:12px;border-radius:12px;font-weight:600}
+.btn.primary{background:var(--accent);color:#fff}.btn.ghost{background:var(--panel2);border:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#243447;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:760px){#sidebar{width:100%;flex-basis:100%}#main{display:none}body.chat-open #sidebar{display:none}body.chat-open #main{display:flex}#backBtn{display:block}.bubble{max-width:88%}}
+</style></head>
+<body><div id="app">
+<aside id="sidebar">
+<div class="side-head"><div class="logo">☁️</div><div><h1>Cloud App</h1><small data-i18n="tagline">Telegram cloud storage</small></div>
+<button id="langBtn">বাংলা</button></div>
+<div class="search"><input id="searchInput" data-i18n-ph="search" placeholder="Search"></div>
+<div id="chatList"></div>
+<div class="side-foot" data-i18n="privacy">Your bot token stays only in this browser. Files go to your own Telegram chat.</div>
+</aside>
+<main id="main">
+<div class="chat-head"><button id="backBtn">←</button>
+<div class="avatar" id="headAvatar" style="background:#2aabee">🔖</div>
+<div><div class="name" id="headName">Saved Messages</div><div class="status" id="headStatus"></div></div>
+<div class="head-actions"><button class="icon-btn" id="refreshBtn" title="Load recent">⟳</button>
+<button class="icon-btn" id="settingsBtn" title="Settings">⚙️</button></div></div>
+<div id="messages"></div>
+<div id="composer"><button id="attachBtn" title="Attach">📎</button>
+<input type="file" id="fileInput" hidden>
+<textarea id="textInput" rows="1" data-i18n-ph="message" placeholder="Message"></textarea>
+<button id="sendBtn" title="Send">➤</button></div>
+</main></div>
+
+<div id="overlay"><div class="modal">
+<h2 data-i18n="connectTitle">Connect your Telegram bot</h2>
+<p data-i18n="connectText">Cloud App uses your own Telegram bot. The token is saved only in this browser.</p>
+<label data-i18n="tokenLabel">Bot token (from @BotFather)</label>
+<input id="tokenInput" type="password" autocomplete="off" placeholder="123456:ABC-DEF...">
+<label data-i18n="chatLabel">Chat ID</label>
+<input id="chatInput" autocomplete="off" placeholder="-1001234567890">
+<ol><li data-i18n="step1">Message @BotFather, send /newbot, copy the token.</li>
+<li data-i18n="step2">Send any message to your new bot.</li>
+<li data-i18n="step3">Open api.telegram.org/bot&lt;token&gt;/getUpdates and copy chat.id.</li></ol>
+<div class="btn-row"><button class="btn ghost" id="cancelSettings" data-i18n="cancel">Cancel</button>
+<button class="btn primary" id="saveSettings" data-i18n="save">Save &amp; connect</button></div>
+</div></div>
+<div id="toast"></div>
+
 <script>
+"use strict";
 const $=id=>document.getElementById(id);
-token.value=localStorage.getItem('ca_token')||'';chat.value=localStorage.getItem('ca_chat')||'';
-function save(){localStorage.setItem('ca_token',token.value.trim());localStorage.setItem('ca_chat',chat.value.trim());status.textContent='Saved.'}
-function files(){return JSON.parse(localStorage.getItem('ca_files')||'[]')}
-function render(){list.innerHTML=files().map((f,i)=>`<p>${f.name} <button onclick="download(${i})">Download</button></p>`).join('')||'<small>No files yet.</small>'}
-async function upload(){const f=file.files[0];if(!f)return alert('Choose a file');
- const fd=new FormData();fd.append('chat_id',chat.value.trim());fd.append('document',f);
- status.textContent='Uploading...';
- const r=await fetch(`https://api.telegram.org/bot${token.value.trim()}/sendDocument`,{method:'POST',body:fd});
- const j=await r.json();if(!j.ok){status.textContent='Error: '+j.description;return}
- const doc=j.result.document;const a=files();a.push({name:doc.file_name||f.name,id:doc.file_id});localStorage.setItem('ca_files',JSON.stringify(a));status.textContent='Uploaded.';render()}
-async function download(i){const f=files()[i];
- const r=await fetch(`https://api.telegram.org/bot${token.value.trim()}/getFile?file_id=${f.id}`);const j=await r.json();
- if(!j.ok)return alert(j.description);location.href=`https://api.telegram.org/file/bot${token.value.trim()}/${j.result.file_path}`}
-render();
+const store={get token(){return localStorage.getItem("ca_token")||""},
+get chat(){return localStorage.getItem("ca_chat")||""},
+get lang(){return localStorage.getItem("ca_lang")||"en"},
+set lang(v){localStorage.setItem("ca_lang",v)}};
+const I18N={
+en:{tagline:"Telegram cloud storage",search:"Search",privacy:"Your bot token stays only in this browser. Files go to your own Telegram chat.",message:"Message",connectTitle:"Connect your Telegram bot",connectText:"Cloud App uses your own Telegram bot. The token is saved only in this browser.",tokenLabel:"Bot token (from @BotFather)",chatLabel:"Chat ID",step1:"Message @BotFather, send /newbot, copy the token.",step2:"Send any message to your new bot.",step3:"Open api.telegram.org/bot<token>/getUpdates and copy chat.id.",cancel:"Cancel",save:"Save & connect",saved:"Saved Messages",cloudChat:"Cloud Storage",settings:"Settings",savedPreview:"Your files and notes",cloudPreview:"Upload files to Telegram",settingsPreview:"Bot token & chat ID",online:"connected",notConnected:"not connected — tap ⚙️",emptyTitle:"No messages yet",emptyText:"Connect your bot with ⚙️, then send a message or attach a file. Everything is stored in your Telegram chat.",download:"Download",sending:"Sending…",sent:"Sent",needSetup:"Connect your bot first (⚙️)",loaded:"Recent messages loaded",noNew:"No new messages",error:"Error",photo:"Photo",file:"File",today:"Today",connected:"Connected"},
+bn:{tagline:"টেলিগ্রাম ক্লাউড স্টোরেজ",search:"খুঁজুন",privacy:"আপনার বট টোকেন শুধু এই ব্রাউজারেই থাকে। ফাইল আপনার নিজের টেলিগ্রাম চ্যাটে যায়।",message:"মেসেজ",connectTitle:"আপনার টেলিগ্রাম বট কানেক্ট করুন",connectText:"Cloud App আপনার নিজের টেলিগ্রাম বট ব্যবহার করে। টোকেন শুধু এই ব্রাউজারে সেভ থাকে।",tokenLabel:"বট টোকেন (@BotFather থেকে)",chatLabel:"চ্যাট আইডি",step1:"@BotFather-কে /newbot পাঠিয়ে টোকেন কপি করুন।",step2:"নতুন বটকে যেকোনো মেসেজ পাঠান।",step3:"api.telegram.org/bot<token>/getUpdates খুলে chat.id কপি করুন।",cancel:"বাতিল",save:"সেভ ও কানেক্ট",saved:"সেভ করা মেসেজ",cloudChat:"ক্লাউড স্টোরেজ",settings:"সেটিংস",savedPreview:"আপনার ফাইল ও নোট",cloudPreview:"টেলিগ্রামে ফাইল আপলোড করুন",settingsPreview:"বট টোকেন ও চ্যাট আইডি",online:"কানেক্ট আছে",notConnected:"কানেক্ট নেই — ⚙️ চাপুন",emptyTitle:"এখনো মেসেজ নেই",emptyText:"⚙️ দিয়ে বট কানেক্ট করুন, তারপর মেসেজ পাঠান বা ফাইল যোগ করুন। সব আপনার টেলিগ্রাম চ্যাটে সেভ থাকবে।",download:"ডাউনলোড",sending:"পাঠানো হচ্ছে…",sent:"পাঠানো হয়েছে",needSetup:"আগে বট কানেক্ট করুন (⚙️)",loaded:"সাম্প্রতিক মেসেজ লোড হয়েছে",noNew:"নতুন মেসেজ নেই",error:"সমস্যা",photo:"ছবি",file:"ফাইল",today:"আজ",connected:"কানেক্ট হয়েছে"}};
+const t=k=>(I18N[store.lang]||I18N.en)[k]||k;
+const CHATS=[{id:"saved",icon:"🔖",color:"#2aabee",nameKey:"saved",previewKey:"savedPreview"},
+{id:"cloud",icon:"☁️",color:"#7c5cd6",nameKey:"cloudChat",previewKey:"cloudPreview"},
+{id:"settings",icon:"⚙️",color:"#5a6b7c",nameKey:"settings",previewKey:"settingsPreview"}];
+let activeChat="saved";
+function loadHistory(){try{return JSON.parse(localStorage.getItem("ca_msgs")||"[]")}catch(e){return[]}}
+function saveHistory(l){localStorage.setItem("ca_msgs",JSON.stringify(l.slice(-300)))}
+let messages=loadHistory();
+async function tg(method,options){
+ if(!store.token)throw new Error(t("needSetup"));
+ const res=await fetch("https://api.telegram.org/bot"+store.token+"/"+method,options);
+ const json=await res.json();
+ if(!json.ok)throw new Error(json.description||("HTTP "+res.status));
+ return json.result;
+}
+function tgPost(m,b){return tg(m,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)})}
+async function downloadFile(fileId,name){
+ try{const info=await tg("getFile?file_id="+encodeURIComponent(fileId));
+ const a=document.createElement("a");
+ a.href="https://api.telegram.org/file/bot"+store.token+"/"+info.file_path;
+ a.download=name||"";document.body.appendChild(a);a.click();a.remove();
+ }catch(e){toast(t("error")+": "+e.message)}
+}
+function esc(s){const d=document.createElement("div");d.textContent=s==null?"":String(s);return d.innerHTML}
+function fmtTime(ts){return new Date(ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}
+function fmtSize(n){if(!n)return"";const u=["B","KB","MB","GB"];let i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0)+" "+u[i]}
+function renderChats(){
+ const q=($("searchInput").value||"").toLowerCase();
+ $("chatList").innerHTML=CHATS.filter(c=>t(c.nameKey).toLowerCase().includes(q))
+ .map(c=>`<div class="chat-item ${c.id===activeChat?"active":""}" data-chat="${c.id}">
+ <div class="avatar" style="background:${c.color}">${c.icon}</div>
+ <div class="meta"><div class="name">${esc(t(c.nameKey))}</div>
+ <div class="preview">${esc(t(c.previewKey))}</div></div></div>`).join("");
+ document.querySelectorAll(".chat-item").forEach(el=>el.addEventListener("click",()=>selectChat(el.dataset.chat)));
+}
+function bubbleHtml(m){
+ let inner="";
+ if(m.kind==="photo"&&m.fileId){inner+=`<img alt="${esc(t("photo"))}" data-photo="${esc(m.fileId)}">`;if(m.text)inner+=esc(m.text)}
+ else if(m.kind==="file"){
+  inner+=`<div class="file-row"><div class="file-ic">📄</div><div><div>${esc(m.name||t("file"))}</div>
+  <small style="color:#a9c3dc">${esc(fmtSize(m.size))}</small></div></div>
+  <button class="dl" data-dl="${esc(m.fileId||"")}" data-name="${esc(m.name||"")}">⬇ ${esc(t("download"))}</button>`;
+  if(m.text)inner+="<div>"+esc(m.text)+"</div>";
+ }else inner+=esc(m.text||"");
+ return `<div class="bubble ${m.dir}">${inner}<span class="time">${fmtTime(m.ts)}${m.dir==="out"?" ✓":""}</span></div>`;
+}
+async function hydratePhotos(){
+ for(const img of document.querySelectorAll("img[data-photo]")){
+  const id=img.dataset.photo;img.removeAttribute("data-photo");
+  try{const info=await tg("getFile?file_id="+encodeURIComponent(id));
+  img.src="https://api.telegram.org/file/bot"+store.token+"/"+info.file_path}catch(e){}
+ }
+}
+function renderMessages(){
+ const box=$("messages");
+ if(!messages.length){box.innerHTML=`<div class="empty"><div class="big">☁️</div><h3>${esc(t("emptyTitle"))}</h3><p>${esc(t("emptyText"))}</p></div>`;return}
+ box.innerHTML=`<div class="day">${esc(t("today"))}</div>`+messages.map(bubbleHtml).join("");
+ box.querySelectorAll("[data-dl]").forEach(b=>b.addEventListener("click",()=>downloadFile(b.dataset.dl,b.dataset.name)));
+ box.scrollTop=box.scrollHeight;hydratePhotos();
+}
+function renderHead(){
+ const c=CHATS.find(x=>x.id===activeChat)||CHATS[0];
+ $("headName").textContent=t(c.nameKey);$("headAvatar").textContent=c.icon;
+ $("headAvatar").style.background=c.color;
+ $("headStatus").textContent=(store.token&&store.chat)?t("online"):t("notConnected");
+}
+function applyLang(){
+ document.documentElement.lang=store.lang;
+ document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));
+ document.querySelectorAll("[data-i18n-ph]").forEach(el=>el.placeholder=t(el.dataset.i18nPh));
+ $("langBtn").textContent=store.lang==="bn"?"English":"বাংলা";
+ renderChats();renderHead();renderMessages();
+}
+function selectChat(id){
+ if(id==="settings"){openSettings();return}
+ activeChat=id;document.body.classList.add("chat-open");
+ renderChats();renderHead();
+ if(window.innerWidth>760)$("textInput").focus();
+}
+let toastTimer;
+function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),3200)}
+function pushMessage(m){messages.push(m);saveHistory(messages);renderMessages()}
+function requireSetup(){
+ if(store.token&&store.chat)return true;
+ toast(t("needSetup"));openSettings();return false;
+}
+async function sendText(){
+ const input=$("textInput"),text=input.value.trim();
+ if(!text||!requireSetup())return;
+ $("sendBtn").disabled=true;
+ try{await tgPost("sendMessage",{chat_id:store.chat,text});
+ input.value="";autoGrow();
+ pushMessage({dir:"out",kind:"text",text,ts:Date.now()});
+ }catch(e){toast(t("error")+": "+e.message)}
+ $("sendBtn").disabled=false;
+}
+async function sendFile(file){
+ if(!file||!requireSetup())return;
+ const isPhoto=file.type.startsWith("image/");
+ toast(t("sending"));
+ const fd=new FormData();fd.append("chat_id",store.chat);
+ fd.append(isPhoto?"photo":"document",file);
+ try{
+  const result=await tg(isPhoto?"sendPhoto":"sendDocument",{method:"POST",body:fd});
+  if(isPhoto&&result.photo&&result.photo.length){
+   pushMessage({dir:"out",kind:"photo",fileId:result.photo[result.photo.length-1].file_id,ts:Date.now()});
+  }else if(result.document){
+   pushMessage({dir:"out",kind:"file",fileId:result.document.file_id,
+   name:result.document.file_name||file.name,size:result.document.file_size||file.size,ts:Date.now()});
+  }
+  toast(t("sent"));
+ }catch(e){toast(t("error")+": "+e.message)}
+}
+async function loadRecent(){
+ if(!requireSetup())return;
+ try{
+  const updates=await tg("getUpdates?limit=50");
+  const seen=new Set(messages.map(m=>m.updateId).filter(Boolean));
+  let added=0;
+  for(const u of updates){
+   const m=u.message||u.channel_post;
+   if(!m||seen.has(u.update_id))continue;
+   if(String(m.chat.id)!==String(store.chat))continue;
+   const base={dir:"in",ts:(m.date||Math.floor(Date.now()/1000))*1000,updateId:u.update_id};
+   if(m.photo&&m.photo.length)messages.push({...base,kind:"photo",fileId:m.photo[m.photo.length-1].file_id,text:m.caption||""});
+   else if(m.document)messages.push({...base,kind:"file",fileId:m.document.file_id,name:m.document.file_name,size:m.document.file_size,text:m.caption||""});
+   else if(m.text)messages.push({...base,kind:"text",text:m.text});
+   else continue;
+   added++;
+  }
+  messages.sort((a,b)=>a.ts-b.ts);saveHistory(messages);renderMessages();
+  toast(added?t("loaded"):t("noNew"));
+ }catch(e){toast(t("error")+": "+e.message)}
+}
+function openSettings(){$("tokenInput").value=store.token;$("chatInput").value=store.chat;$("overlay").classList.add("open")}
+function closeSettings(){$("overlay").classList.remove("open")}
+function autoGrow(){const el=$("textInput");el.style.height="auto";el.style.height=Math.min(el.scrollHeight,130)+"px"}
+$("sendBtn").addEventListener("click",sendText);
+$("textInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendText()}});
+$("textInput").addEventListener("input",autoGrow);
+$("attachBtn").addEventListener("click",()=>$("fileInput").click());
+$("fileInput").addEventListener("change",e=>{sendFile(e.target.files[0]);e.target.value=""});
+$("refreshBtn").addEventListener("click",loadRecent);
+$("settingsBtn").addEventListener("click",openSettings);
+$("cancelSettings").addEventListener("click",closeSettings);
+$("overlay").addEventListener("click",e=>{if(e.target===$("overlay"))closeSettings()});
+$("saveSettings").addEventListener("click",()=>{
+ localStorage.setItem("ca_token",$("tokenInput").value.trim());
+ localStorage.setItem("ca_chat",$("chatInput").value.trim());
+ closeSettings();renderHead();toast(t("connected"));
+ if(store.token&&store.chat)loadRecent();
+});
+$("backBtn").addEventListener("click",()=>document.body.classList.remove("chat-open"));
+$("searchInput").addEventListener("input",renderChats);
+$("langBtn").addEventListener("click",()=>{store.lang=store.lang==="bn"?"en":"bn";applyLang()});
+applyLang();
+if(!(store.token&&store.chat))openSettings();
 </script></body></html>
