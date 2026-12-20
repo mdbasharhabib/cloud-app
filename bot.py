@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 from collections import defaultdict, deque
 
-TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+TOKEN = (os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("TELEGRAM_BOT_TOOEN") or "").strip()
 AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
 AI_ENDPOINT = os.environ.get("AI_ENDPOINT", "https://text.pollinations.ai/").strip()
 
