@@ -78,7 +78,7 @@ def instant_reply(messages):
     last = re.sub(r"\s+", " ", last)
     return GREETINGS.get(last)
 
-def _pollinations_get(messages, timeout=8):
+def _pollinations_get(messages, timeout=25):
     last = messages[-1]["content"] if messages else ""
     prompt = f"{SYSTEM_PROMPT}\n\nUser: {last}\nAssistant:"
     url = "https://text.pollinations.ai/" + urllib.parse.quote(prompt, safe="")
@@ -99,9 +99,9 @@ def ai_reply(messages):
         if needs_key and not API_KEY:
             continue
         jobs.append((name, lambda u=url, m=model, k=needs_key:
-                     _post_chat(u, m, full, API_KEY if k else None, timeout=8)))
-    jobs.append(("pollinations-get", lambda: _pollinations_get(messages, timeout=8)))
-    deadline = time.monotonic() + 9
+                     _post_chat(u, m, full, API_KEY if k else None, timeout=25)))
+    jobs.append(("pollinations-get", lambda: _pollinations_get(messages, timeout=25)))
+    deadline = time.monotonic() + 28
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(jobs))
     try:
         pending = {pool.submit(fn): name for name, fn in jobs}
