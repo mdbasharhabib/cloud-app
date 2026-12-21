@@ -4,7 +4,7 @@ An AI chat website. English is the primary language, with a বাংলা (Ban
 switch. Ask questions and chat with the AI right in your browser — no
 sign-up needed.
 
-Live site: https://cloud-app-bot.vercel.app
+Live site: https://cloudappbd.vercel.app
 
 ## Features
 - ChatGPT-style chat interface: message bubbles, typing indicator,
