@@ -91,7 +91,7 @@ def ai_reply(messages):
     if any(w in low for w in ("photo","image","picture","draw","ছবি","ফটো","ইমেজ")) and any(w in low for w in ("make","create","generate","draw","বানাও","তৈরি","আঁক","দাও","generate")):
         prompt=re.sub(r"^(make|create|generate|draw)\s+(a\s+|an\s+)?(photo|image|picture)\s+(of\s+)?","",low)
         prompt=prompt.strip() or last
-        return "IMG:https://image.pollinations.ai/prompt/"+urllib.parse.quote(prompt)+"?width=1024&height=1024&nologo=true"
+        return "IMG:/api/image?prompt="+urllib.parse.quote(prompt)
     instant = instant_reply(messages)
     if instant:
         return instant
