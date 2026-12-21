@@ -19,7 +19,7 @@ SYSTEM_PROMPT = (
 )
 
 OPENAI_URL = "https://api.xingchiapi.com/v1/chat/completions"
-OPENAI_MODEL = "gpt-5.4-mini"
+MODELS = ["gpt-5.4-mini","gpt-5.4","gpt-5.5","gpt-5.2"]
 
 def _post_chat(url, model, messages, key=None, timeout=15):
     body = json.dumps({"model": model, "messages": messages}).encode()
@@ -81,8 +81,20 @@ def ai_reply(messages):
     if not API_KEY:
         return None
     full = [{"role": "system", "content": SYSTEM_PROMPT}] + messages[-10:]
+    for model in MODELS:
+        try:
+            r=_post_chat(OPENAI_URL, model, full, API_KEY, timeout=25)
+            if r: return r
+            print(f"[ai] empty {model}", file=sys.stderr)
+        except urllib.error.HTTPError as exc:
+            try: body=exc.read().decode("utf-8","replace")[:300]
+            except Exception: body=""
+            print(f"[ai] {model} HTTP {exc.code}: {body}", file=sys.stderr)
+        except Exception as exc:
+            print(f"[ai] {model} failed: {exc}", file=sys.stderr)
+    return None
     try:
-        return _post_chat(OPENAI_URL, OPENAI_MODEL, full, API_KEY, timeout=25)
+        return _post_chat(OPENAI_URL, MODELS[0], full, API_KEY, timeout=25)
     except urllib.error.HTTPError as exc:
         try:
             body = exc.read().decode("utf-8", "replace")[:500]
