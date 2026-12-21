@@ -34,6 +34,7 @@ textarea:focus{border-color:#38bdf8}
   <div class="lang-btns">
     <button type="button" id="btnEn" class="active">English</button>
     <button type="button" id="btnBn">বাংলা</button>
+    <button type="button" id="btnNew">New chat</button>
   </div>
 </header>
 <div id="messages"></div>
@@ -46,10 +47,10 @@ textarea:focus{border-color:#38bdf8}
 var TEXT = {
   en: { tagline: "Your own AI friend", placeholder: "Message Cloud App...", send: "Send",
         welcome: "Hello! I'm Cloud App, your AI friend. How can I help you today?",
-        typing: "Typing...", error: "Sorry, something went wrong. Please try again." },
+        typing: "Typing...", newChat: "New chat", error: "Sorry, something went wrong. Please try again." },
   bn: { tagline: "তোমার নিজের AI বন্ধু", placeholder: "Cloud App-কে মেসেজ দাও...", send: "পাঠাও",
         welcome: "হ্যালো! আমি Cloud App, তোমার AI বন্ধু। আজ তোমাকে কীভাবে সাহায্য করতে পারি?",
-        typing: "লিখছে...", error: "দুঃখিত, কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করো।" }
+        typing: "লিখছে...", newChat: "নতুন চ্যাট", error: "দুঃখিত, কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করো।" }
 };
 var lang = "en";
 var chatHistory = [];
@@ -61,7 +62,21 @@ var sendEl = document.getElementById("send");
 var taglineEl = document.getElementById("tagline");
 var btnEn = document.getElementById("btnEn");
 var btnBn = document.getElementById("btnBn");
+var btnNew = document.getElementById("btnNew");
+var STORAGE_KEY = "cloud-app-history-v1";
+var LANG_KEY = "cloud-app-lang-v1";
 
+function saveHistory() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chatHistory.slice(-200))); } catch (e) {}
+}
+function loadHistory() {
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (Array.isArray(saved)) chatHistory = saved.filter(function (m) {
+      return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string";
+    }).slice(-200);
+  } catch (e) { chatHistory = []; }
+}
 function addBubble(role, text) {
   var div = document.createElement("div");
   div.className = "bubble " + role;
@@ -78,10 +93,20 @@ function setLang(next) {
   sendEl.textContent = TEXT[lang].send;
   btnEn.classList.toggle("active", lang === "en");
   btnBn.classList.toggle("active", lang === "bn");
+  btnNew.textContent = TEXT[lang].newChat;
+  try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
   inputEl.focus();
 }
 btnEn.addEventListener("click", function () { setLang("en"); });
 btnBn.addEventListener("click", function () { setLang("bn"); });
+btnNew.addEventListener("click", function () {
+  if (busy) return;
+  chatHistory = [];
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  messagesEl.innerHTML = "";
+  addBubble("assistant", TEXT[lang].welcome);
+  inputEl.focus();
+});
 
 function setBusy(value) {
   busy = value;
@@ -92,6 +117,7 @@ function setBusy(value) {
 function sendMessage(text) {
   addBubble("user", text);
   chatHistory.push({ role: "user", content: text });
+  saveHistory();
   setBusy(true);
   var typing = addBubble("assistant typing", TEXT[lang].typing);
   fetch("/api/chat", {
@@ -108,6 +134,7 @@ function sendMessage(text) {
       typing.remove();
       addBubble("assistant", reply);
       chatHistory.push({ role: "assistant", content: reply });
+      saveHistory();
     })
     .catch(function () {
       typing.remove();
@@ -130,8 +157,15 @@ inputEl.addEventListener("keydown", function (event) {
     doSend(event);
   }
 });
-setLang("en");
-addBubble("assistant", TEXT.en.welcome);
+loadHistory();
+var savedLang = "en";
+try { savedLang = localStorage.getItem(LANG_KEY) || "en"; } catch (e) {}
+setLang(savedLang === "bn" ? "bn" : "en");
+if (chatHistory.length) {
+  chatHistory.forEach(function (m) { addBubble(m.role, m.content); });
+} else {
+  addBubble("assistant", TEXT[lang].welcome);
+}
 </script>
 </body>
 </html>
