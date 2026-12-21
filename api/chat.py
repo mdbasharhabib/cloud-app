@@ -9,7 +9,7 @@ Key never hardcoded.
 import json, os, re, sys, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler
 
-API_KEY = (os.environ.get("API_KEY") or os.environ.get("AI_API_KEY") or os.environ.get("ANTHROPIC_API_KEY") or "").strip()
+API_KEY = (os.environ.get("API_KEY") or os.environ.get("AI_API_KEY") or os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("THE_OPEN_API_KEY") or "").strip()
 SYSTEM_PROMPT = (
     "You are Cloud App, a friendly personal AI assistant. "
     "Talk normally and naturally, like a helpful friend. Reply in English "
