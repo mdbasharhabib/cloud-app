@@ -3,10 +3,10 @@
 POST /api/chat  {"messages":[{"role":"user","content":"..."}]}
 Returns {"reply":"..."}
 
-Uses env API_KEY or AI_API_KEY with OpenAI-compatible endpoints,
-falls back to free Pollinations. Key never hardcoded.
+Uses env API_KEY or AI_API_KEY with the paid OpenAI endpoint.
+Key never hardcoded.
 """
-import concurrent.futures, json, os, re, sys, time, urllib.parse, urllib.request
+import json, os, re, sys, urllib.request
 from http.server import BaseHTTPRequestHandler
 
 API_KEY = (os.environ.get("API_KEY") or os.environ.get("AI_API_KEY") or "").strip()
@@ -18,13 +18,8 @@ SYSTEM_PROMPT = (
     "Keep replies conversational and not too long unless asked for detail."
 )
 
-# (name, url, model, needs_key)
-ENDPOINTS = [
-    ("openai", "https://api.openai.com/v1/chat/completions", "gpt-4o-mini", True),
-    ("kilo", "https://api.kilo.ai/api/gateway/chat/completions", "kilo-auto/free", False),
-    ("pollinations", "https://text.pollinations.ai/openai", "openai", False),
-    ("airforce", "https://api.airforce/v1/chat/completions", "llama-3.1-70b", False),
-]
+OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+OPENAI_MODEL = "gpt-4o-mini"
 
 def _post_chat(url, model, messages, key=None, timeout=15):
     body = json.dumps({"model": model, "messages": messages}).encode()
@@ -79,50 +74,18 @@ def instant_reply(messages):
     last = re.sub(r"\s+", " ", last)
     return GREETINGS.get(last)
 
-def _pollinations_get(messages, timeout=25):
-    last = messages[-1]["content"] if messages else ""
-    prompt = f"{SYSTEM_PROMPT}\n\nUser: {last}\nAssistant:"
-    url = "https://text.pollinations.ai/" + urllib.parse.quote(prompt, safe="")
-    req = urllib.request.Request(url, headers={"User-Agent": "cloud-app/1.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        text = r.read().decode("utf-8", "replace").strip()
-    return text if text and not text.startswith("{") else None
-
 def ai_reply(messages):
     instant = instant_reply(messages)
     if instant:
         return instant
+    if not API_KEY:
+        return None
     full = [{"role": "system", "content": SYSTEM_PROMPT}] + messages[-10:]
-    # Race all endpoints in parallel, 8s cap each, ~9s overall deadline:
-    # first success wins, slow/failing ones never block the reply.
-    jobs = []
-    for name, url, model, needs_key in ENDPOINTS:
-        if needs_key and not API_KEY:
-            continue
-        jobs.append((name, lambda u=url, m=model, k=needs_key:
-                     _post_chat(u, m, full, API_KEY if k else None, timeout=25)))
-    jobs.append(("pollinations-get", lambda: _pollinations_get(messages, timeout=25)))
-    deadline = time.monotonic() + 28
-    pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(jobs))
     try:
-        pending = {pool.submit(fn): name for name, fn in jobs}
-        while pending:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                break
-            done, pending = concurrent.futures.wait(
-                pending, timeout=remaining,
-                return_when=concurrent.futures.FIRST_COMPLETED)
-            for fut in done:
-                try:
-                    text = fut.result()
-                    if text:
-                        return text
-                except Exception as exc:
-                    print(f"[ai] endpoint failed: {exc}", file=sys.stderr)
-    finally:
-        pool.shutdown(wait=False, cancel_futures=True)
-    return None
+        return _post_chat(OPENAI_URL, OPENAI_MODEL, full, API_KEY, timeout=25)
+    except Exception as exc:
+        print(f"[ai] endpoint failed: {exc}", file=sys.stderr)
+        return None
 
 def fallback(messages):
     last = messages[-1]["content"] if messages else ""
