@@ -6,7 +6,7 @@ Returns {"reply":"..."}
 Uses env API_KEY or AI_API_KEY with OpenAI-compatible endpoints,
 falls back to free Pollinations. Key never hardcoded.
 """
-import json, os, sys, urllib.parse, urllib.request
+import concurrent.futures, json, os, re, sys, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler
 
 API_KEY = (os.environ.get("API_KEY") or os.environ.get("AI_API_KEY") or "").strip()
@@ -36,29 +36,91 @@ def _post_chat(url, model, messages, key=None, timeout=15):
     text = data["choices"][0]["message"]["content"]
     return text.strip() if isinstance(text, str) and text.strip() else None
 
+GREETINGS = {
+    "hi": "Hello! How are you? What would you like to talk about?",
+    "hello": "Hello! How are you? What would you like to talk about?",
+    "hey": "Hey! How are you? What would you like to talk about?",
+    "hallo": "Hello! How are you? What would you like to talk about?",
+    "how are you": "I'm doing great, thanks! How are you?",
+    "how are you doing": "I'm doing great, thanks! How are you?",
+    "good morning": "Good morning! How are you today?",
+    "good afternoon": "Good afternoon! How are you today?",
+    "good evening": "Good evening! How are you today?",
+    "good night": "Good night! Sleep well.",
+    "thanks": "You're welcome!",
+    "thank you": "You're welcome!",
+    "bye": "Bye! Talk to you soon.",
+    "salam": "ওয়ালাইকুম আসসালাম! কেমন আছো?",
+    "assalamu alaikum": "ওয়ালাইকুম আসসালাম! কেমন আছো?",
+    "kemon acho": "আমি ভালো আছি! তুমি কেমন আছো?",
+    "kemon aso": "আমি ভালো আছি! তুমি কেমন আছো?",
+    "ki khobor": "ভালো আছি! তোমার কী খবর?",
+    "হাই": "হ্যালো! কেমন আছো? আজ কী নিয়ে কথা বলতে চাও?",
+    "হ্যালো": "হ্যালো! কেমন আছো? আজ কী নিয়ে কথা বলতে চাও?",
+    "হালো": "হ্যালো! কেমন আছো? আজ কী নিয়ে কথা বলতে চাও?",
+    "আসসালামু আলাইকুম": "ওয়ালাইকুম আসসালাম! কেমন আছো?",
+    "কেমন আছো": "আমি ভালো আছি! তুমি কেমন আছো?",
+    "কেমন আছ": "আমি ভালো আছি! তুমি কেমন আছো?",
+    "কেমন আছেন": "আমি ভালো আছি! আপনি কেমন আছেন?",
+    "কি খবর": "ভালো আছি! তোমার কী খবর?",
+    "কী খবর": "ভালো আছি! তোমার কী খবর?",
+    "কেমন চলছে": "ভালো চলছে! তোমার কেমন চলছে?",
+    "শুভ সকাল": "শুভ সকাল! কেমন আছো?",
+    "শুভ রাত্রি": "শুভ রাত্রি! ভালো ঘুম হোক।",
+    "ধন্যবাদ": "তোমাকে স্বাগতম!",
+    "বিদায়": "বিদায়! আবার কথা হবে।",
+}
+
+def instant_reply(messages):
+    """Instant reply for a bare greeting, no AI call."""
+    last = (messages[-1]["content"] if messages else "").strip().lower()
+    last = re.sub(r"[\s\.,!\?\u0964\U0001F300-\U0001FAFF\u2600-\u27BF]+$", "", last).strip()
+    last = re.sub(r"\s+", " ", last)
+    return GREETINGS.get(last)
+
+def _pollinations_get(messages, timeout=8):
+    last = messages[-1]["content"] if messages else ""
+    prompt = f"{SYSTEM_PROMPT}\n\nUser: {last}\nAssistant:"
+    url = "https://text.pollinations.ai/" + urllib.parse.quote(prompt, safe="")
+    req = urllib.request.Request(url, headers={"User-Agent": "cloud-app/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        text = r.read().decode("utf-8", "replace").strip()
+    return text if text and not text.startswith("{") else None
+
 def ai_reply(messages):
-    full = [{"role": "system", "content": SYSTEM_PROMPT}] + messages[-20:]
+    instant = instant_reply(messages)
+    if instant:
+        return instant
+    full = [{"role": "system", "content": SYSTEM_PROMPT}] + messages[-10:]
+    # Race all endpoints in parallel, 8s cap each, ~9s overall deadline:
+    # first success wins, slow/failing ones never block the reply.
+    jobs = []
     for name, url, model, needs_key in ENDPOINTS:
         if needs_key and not API_KEY:
             continue
-        try:
-            text = _post_chat(url, model, full, API_KEY if needs_key else None, timeout=20 if needs_key else 12)
-            if text:
-                return text
-        except Exception as exc:
-            print(f"[ai] {name} failed: {exc}", file=sys.stderr)
-    # Last resort: Pollinations GET
+        jobs.append((name, lambda u=url, m=model, k=needs_key:
+                     _post_chat(u, m, full, API_KEY if k else None, timeout=8)))
+    jobs.append(("pollinations-get", lambda: _pollinations_get(messages, timeout=8)))
+    deadline = time.monotonic() + 9
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(jobs))
     try:
-        last = messages[-1]["content"] if messages else ""
-        prompt = f"{SYSTEM_PROMPT}\n\nUser: {last}\nAssistant:"
-        url = "https://text.pollinations.ai/" + urllib.parse.quote(prompt, safe="")
-        req = urllib.request.Request(url, headers={"User-Agent": "cloud-app/1.0"})
-        with urllib.request.urlopen(req, timeout=10) as r:
-            text = r.read().decode("utf-8", "replace").strip()
-        if text and not text.startswith("{"):
-            return text
-    except Exception as exc:
-        print(f"[ai] pollinations-get failed: {exc}", file=sys.stderr)
+        pending = {pool.submit(fn): name for name, fn in jobs}
+        while pending:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            done, pending = concurrent.futures.wait(
+                pending, timeout=remaining,
+                return_when=concurrent.futures.FIRST_COMPLETED)
+            for fut in done:
+                try:
+                    text = fut.result()
+                    if text:
+                        return text
+                except Exception as exc:
+                    print(f"[ai] endpoint failed: {exc}", file=sys.stderr)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
     return None
 
 def fallback(messages):
