@@ -62,7 +62,7 @@ var TEXT = {
         typing: "লিখছে...", error: "দুঃখিত, কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করো।" }
 };
 var lang = "en";
-var history = [];
+var chatHistory = [];
 var busy = false;
 var messagesEl = document.getElementById("messages");
 var formEl = document.getElementById("chatForm");
@@ -101,13 +101,13 @@ function setBusy(value) {
 }
 function sendMessage(text) {
   addBubble("user", text);
-  history.push({ role: "user", content: text });
+  chatHistory.push({ role: "user", content: text });
   setBusy(true);
   var typing = addBubble("assistant typing", TEXT[lang].typing);
   fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages: history.slice(-10) })
+    body: JSON.stringify({ messages: chatHistory.slice(-10) })
   })
     .then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
@@ -117,7 +117,7 @@ function sendMessage(text) {
       var reply = (data && data.reply) ? String(data.reply) : TEXT[lang].error;
       typing.remove();
       addBubble("assistant", reply);
-      history.push({ role: "assistant", content: reply });
+      chatHistory.push({ role: "assistant", content: reply });
     })
     .catch(function () {
       typing.remove();
