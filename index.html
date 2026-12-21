@@ -62,10 +62,10 @@ textarea::placeholder{color:var(--muted)}
 </header>
 <main id="main"><div class="wrap" id="wrap"></div></main>
 <footer>
-  <div class="composer">
+  <form class="composer" id="composerForm">
     <textarea id="input" rows="1" placeholder="Message Cloud App…"></textarea>
-    <button class="send" id="send" aria-label="Send">↑</button>
-  </div>
+    <button type="submit" class="send" id="send" aria-label="Send">↑</button>
+  </form>
   <p class="note" id="note">Cloud App can make mistakes. Check important information.</p>
 </footer>
 <script>
@@ -120,38 +120,67 @@ function render(){
 function save(){ localStorage.setItem("cloud-app-history", JSON.stringify(history.slice(-50))); }
 var busy = false, controller = null, requestId = 0;
 function setBusy(v){ busy=v; sendBtn.disabled=v; input.disabled=false; }
-function send(){
-  var text = input.value.trim();
-  if(!text || busy) return;
-  var id = ++requestId;
-  setBusy(true);
-  history.push({role:"user", content:text}); save(); render();
-  input.value = ""; input.style.height = "auto";
-  var row = document.createElement("div");
-  row.className = "row ai"; row.id = "typingRow";
-  row.innerHTML = '<div class="avatar">C</div><div class="bubble typing"><span></span><span></span><span></span></div>';
-  wrap.appendChild(row); main.scrollTop = main.scrollHeight;
-  controller = (window.AbortController ? new AbortController() : null);
-  var timer = setTimeout(function(){ if(controller) controller.abort(); }, 65000);
-  var opts = {method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({messages: history.slice(-20)})};
-  if(controller) opts.signal = controller.signal;
-  fetch("/api/chat", opts)
-    .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
-    .then(function(d){ if(id!==requestId) return;
-      history.push({role:"assistant", content:(d && d.reply) ? d.reply : T[LANG].err}); })
-    .catch(function(){ if(id!==requestId) return;
-      history.push({role:"assistant", content:T[LANG].err}); })
-    .then(function(){ clearTimeout(timer); if(id!==requestId) return;
-      controller=null; setBusy(false); save(); render(); input.focus(); });
+function showError(e){
+  try{
+    console.error(e);
+    var msg = T[LANG].err + (e && e.message ? " ("+e.message+")" : "");
+    history.push({role:"assistant", content:msg}); save(); render();
+  }catch(err){ console.error(err); }
 }
-sendBtn.onclick = send;
+async function send(){
+  var text = "";
+  try{
+    text = (input.value||"").trim();
+    if(!text || busy) return;
+    var id = ++requestId;
+    setBusy(true);
+    input.value = ""; input.style.height = "auto";
+    history.push({role:"user", content:text}); save(); render();
+    var row = document.createElement("div");
+    row.className = "row ai"; row.id = "typingRow";
+    row.innerHTML = '<div class="avatar">C</div><div class="bubble typing"><span></span><span></span><span></span></div>';
+    wrap.appendChild(row); main.scrollTop = main.scrollHeight;
+    controller = (window.AbortController ? new AbortController() : null);
+    var timer = setTimeout(function(){ if(controller) controller.abort(); }, 65000);
+    try{
+      var opts = {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({messages: history.slice(-20)})};
+      if(controller) opts.signal = controller.signal;
+      var r = await fetch("/api/chat", opts);
+      if(!r.ok) throw new Error("http "+r.status);
+      var d = await r.json();
+      if(id!==requestId) return;
+      history.push({role:"assistant", content:(d && d.reply) ? d.reply : T[LANG].err});
+    }catch(e){
+      if(id!==requestId) return;
+      showError(e);
+    }finally{
+      clearTimeout(timer);
+      if(id===requestId){ controller=null; setBusy(false); save(); render(); try{input.focus();}catch(e){} }
+    }
+  }catch(e){
+    try{ setBusy(false); }catch(err){}
+    showError(e);
+  }
+}
+var composerForm = document.getElementById("composerForm");
+if(composerForm){
+  composerForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    try{ send(); }catch(err){ showError(err); }
+  });
+}
+sendBtn.addEventListener("click", function(e){
+  try{ e.preventDefault(); send(); }catch(err){ showError(err); }
+});
 input.addEventListener("keydown", function(e){
-  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); try{send();}catch(err){showError(err);} }
 });
 input.addEventListener("input", function(){
-  input.style.height = "auto";
-  input.style.height = Math.min(input.scrollHeight, 140) + "px";
+  try{
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 140) + "px";
+  }catch(e){ console.error(e); }
 });
 document.getElementById("newChat").onclick = function(){
   requestId++; if(controller) controller.abort(); controller=null;
