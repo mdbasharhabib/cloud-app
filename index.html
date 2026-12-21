@@ -2,194 +2,145 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cloud App</title>
-<meta name="description" content="Cloud App — বাংলা ও English-এ কথা বলার AI চ্যাট। Chat with Cloud App AI in Bangla and English.">
-<meta name="theme-color" content="#0f1115">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2338bdf8'/><stop offset='1' stop-color='%238b5cf6'/></linearGradient></defs><rect width='100' height='100' rx='24' fill='url(%23g)'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>C</text></svg>">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0f1115;--panel:#171a21;--panel2:#1e222c;--text:#ececf1;--muted:#9aa3b2;--accent:#38bdf8;--accent2:#8b5cf6;--border:#262b36;--user:#2563eb}
-html,body{height:100%}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);background:rgba(23,26,33,.85);backdrop-filter:blur(10px);position:sticky;top:0;z-index:5}
-.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#fff;flex:none}
-header h1{font-size:18px;line-height:1.1}
-header p{font-size:12px;color:var(--muted)}
-.spacer{flex:1}
-.lang{display:flex;border:1px solid var(--border);border-radius:999px;overflow:hidden}
-.lang button{background:transparent;color:var(--muted);border:0;padding:7px 13px;font-size:13px;cursor:pointer}
-.lang button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:700}
-.newbtn{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
-main{flex:1;overflow-y:auto;padding:20px 14px 10px}
-.wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
-.welcome{text-align:center;padding:8vh 10px 2vh}
-.welcome .logo{width:72px;height:72px;border-radius:20px;font-size:36px;margin:0 auto 16px}
-.welcome h2{font-size:28px;margin-bottom:8px}
-.welcome p{color:var(--muted);font-size:15px}
-.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
-.chip{background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:14px;padding:12px 16px;font-size:14px;cursor:pointer;text-align:left}
-.chip:hover{border-color:var(--accent)}
-.row{display:flex;gap:10px;align-items:flex-start}
-.row.user{flex-direction:row-reverse}
-.avatar{width:32px;height:32px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2))}
-.row.user .avatar{background:var(--user)}
-.bubble{max-width:82%;padding:12px 16px;border-radius:18px;line-height:1.65;font-size:15.5px;white-space:pre-wrap;word-break:break-word}
-.row.ai .bubble{background:var(--panel);border:1px solid var(--border);border-top-left-radius:6px}
-.row.user .bubble{background:var(--user);color:#fff;border-top-right-radius:6px}
-.typing{display:flex;gap:5px;padding:16px}
-.typing span{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:b 1.2s infinite}
-.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
-@keyframes b{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
-footer{padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
-.composer{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;background:var(--panel);border:1px solid var(--border);border-radius:24px;padding:8px 8px 8px 18px}
-.composer:focus-within{border-color:var(--accent)}
-textarea{flex:1;background:transparent;border:0;outline:0;color:var(--text);font:inherit;font-size:16px;resize:none;max-height:140px;padding:8px 0;line-height:1.5}
-textarea::placeholder{color:var(--muted)}
-.send{width:42px;height:42px;border-radius:50%;border:0;flex:none;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center}
-.send:disabled{opacity:.4;cursor:default}
-.note{max-width:780px;margin:8px auto 0;text-align:center;font-size:12px;color:var(--muted)}
-@media(max-width:560px){.bubble{max-width:88%}header h1{font-size:16px}.newbtn{padding:8px 10px}}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0;
+         display: flex; flex-direction: column; height: 100dvh; }
+  header { display: flex; align-items: center; justify-content: space-between;
+           padding: 14px 18px; background: #1e293b; border-bottom: 1px solid #334155; }
+  header h1 { font-size: 20px; }
+  header .tagline { font-size: 12px; color: #94a3b8; }
+  .lang-btns button { background: #334155; color: #e2e8f0; border: 0; border-radius: 8px;
+                      padding: 7px 12px; margin-left: 6px; cursor: pointer; font-size: 14px; }
+  .lang-btns button.active { background: #38bdf8; color: #0f172a; font-weight: 700; }
+  #messages { flex: 1; overflow-y: auto; padding: 18px; display: flex;
+              flex-direction: column; gap: 10px; }
+  .bubble { max-width: 82%; padding: 11px 15px; border-radius: 18px;
+            white-space: pre-wrap; word-wrap: break-word; line-height: 1.5; font-size: 16px; }
+  .bubble.user { align-self: flex-end; background: #38bdf8; color: #0f172a;
+                 border-bottom-right-radius: 4px; }
+  .bubble.assistant { align-self: flex-start; background: #1e293b;
+                      border-bottom-left-radius: 4px; }
+  .bubble.typing { color: #94a3b8; font-style: italic; }
+  form { display: flex; gap: 10px; padding: 14px; background: #1e293b;
+         border-top: 1px solid #334155; }
+  textarea { flex: 1; resize: none; border: 1px solid #334155; border-radius: 14px;
+             background: #0f172a; color: #e2e8f0; padding: 12px 14px;
+             font: inherit; font-size: 16px; max-height: 120px; outline: none; }
+  textarea:focus { border-color: #38bdf8; }
+  #send { background: #38bdf8; color: #0f172a; border: 0; border-radius: 14px;
+          padding: 0 22px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  #send:disabled { opacity: .45; cursor: default; }
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">C</div>
-  <div><h1>Cloud App</h1><p id="tagline">Your own AI friend</p></div>
-  <div class="spacer"></div>
-  <div class="lang"><button id="langEn" class="on">English</button><button id="langBn">বাংলা</button></div>
-  <button class="newbtn" id="newChat">＋ <span id="newTxt">New chat</span></button>
+  <div>
+    <h1>Cloud App</h1>
+    <div class="tagline" id="tagline">Your own AI friend</div>
+  </div>
+  <div class="lang-btns">
+    <button type="button" id="btnEn" class="active">English</button>
+    <button type="button" id="btnBn">বাংলা</button>
+  </div>
 </header>
-<main id="main"><div class="wrap" id="wrap"></div></main>
-<footer>
-  <form class="composer" id="composerForm">
-    <textarea id="input" rows="1" placeholder="Message Cloud App…"></textarea>
-    <button type="submit" class="send" id="send" aria-label="Send">↑</button>
-  </form>
-  <p class="note" id="note">Cloud App can make mistakes. Check important information.</p>
-</footer>
+<div id="messages"></div>
+<form id="chatForm">
+  <textarea id="input" rows="1" placeholder="Message Cloud App..."></textarea>
+  <button type="submit" id="send">Send</button>
+</form>
 <script>
-var LANG = localStorage.getItem("cloud-app-lang-v2") || "en";
-if(LANG!=="en" && LANG!=="bn") LANG="en";
+"use strict";
+var TEXT = {
+  en: { tagline: "Your own AI friend", placeholder: "Message Cloud App...", send: "Send",
+        welcome: "Hello! I'm Cloud App, your AI friend. How can I help you today?",
+        typing: "Typing...", error: "Sorry, something went wrong. Please try again." },
+  bn: { tagline: "তোমার নিজের AI বন্ধু", placeholder: "Cloud App-কে মেসেজ দাও...", send: "পাঠাও",
+        welcome: "হ্যালো! আমি Cloud App, তোমার AI বন্ধু। আজ তোমাকে কীভাবে সাহায্য করতে পারি?",
+        typing: "লিখছে...", error: "দুঃখিত, কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করো।" }
+};
+var lang = "en";
 var history = [];
-try { history = JSON.parse(localStorage.getItem("cloud-app-history") || "[]"); } catch(e){ history = []; }
-var wrap = document.getElementById("wrap"), main = document.getElementById("main");
-var input = document.getElementById("input"), sendBtn = document.getElementById("send");
-var T = {
-  bn:{tag:"তোমার নিজের AI বন্ধু",newChat:"নতুন চ্যাট",ph:"Cloud App-কে কিছু লেখো…",
-      note:"Cloud App ভুলও করতে পারে। গুরুত্বপূর্ণ তথ্য যাচাই করে নাও।",
-      hello:"হ্যালো! আমি Cloud App 👋",sub:"বাংলা বা English-এ যা খুশি জিজ্ঞেস করো।",
-      chips:["কেমন আছো?","একটা ছোট গল্প বলো","আজকের দিনটা ভালো করার টিপস দাও","English শেখার সহজ উপায় কী?"],
-      err:"দুঃখিত, এখন উত্তর দিতে পারছি না। একটু পরে আবার চেষ্টা করো।"},
-  en:{tag:"Your own AI friend",newChat:"New chat",ph:"Message Cloud App…",
-      note:"Cloud App can make mistakes. Check important information.",
-      hello:"Hello! I'm Cloud App 👋",sub:"Ask me anything in Bangla or English.",
-      chips:["How are you?","Tell me a short story","Tips for a good day","How can I learn English easily?"],
-      err:"Sorry, I can't reply right now. Please try again in a bit."}
-};
-function applyLang(){
-  var t = T[LANG];
-  document.documentElement.lang = LANG;
-  document.getElementById("tagline").textContent = t.tag;
-  document.getElementById("newTxt").textContent = t.newChat;
-  input.placeholder = t.ph;
-  document.getElementById("note").textContent = t.note;
-  document.getElementById("langBn").className = LANG==="bn" ? "on" : "";
-  document.getElementById("langEn").className = LANG==="en" ? "on" : "";
-  localStorage.setItem("cloud-app-lang-v2", LANG);
-  render();
+var busy = false;
+var messagesEl = document.getElementById("messages");
+var formEl = document.getElementById("chatForm");
+var inputEl = document.getElementById("input");
+var sendEl = document.getElementById("send");
+var taglineEl = document.getElementById("tagline");
+var btnEn = document.getElementById("btnEn");
+var btnBn = document.getElementById("btnBn");
+
+function addBubble(role, text) {
+  var div = document.createElement("div");
+  div.className = "bubble " + role;
+  div.textContent = text;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return div;
 }
-function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML;}
-function render(){
-  var t = T[LANG], html = "";
-  if(!history.length){
-    html += '<div class="welcome"><div class="logo">C</div><h2>'+esc(t.hello)+'</h2><p>'+esc(t.sub)+'</p><div class="chips">';
-    t.chips.forEach(function(c){ html += '<button class="chip" data-q="'+esc(c)+'">'+esc(c)+'</button>'; });
-    html += '</div></div>';
+function setLang(next) {
+  lang = next;
+  document.documentElement.lang = next === "bn" ? "bn" : "en";
+  taglineEl.textContent = TEXT[lang].tagline;
+  inputEl.placeholder = TEXT[lang].placeholder;
+  sendEl.textContent = TEXT[lang].send;
+  btnEn.classList.toggle("active", lang === "en");
+  btnBn.classList.toggle("active", lang === "bn");
+  inputEl.focus();
+}
+btnEn.addEventListener("click", function () { setLang("en"); });
+btnBn.addEventListener("click", function () { setLang("bn"); });
+
+function setBusy(value) {
+  busy = value;
+  sendEl.disabled = value;
+  inputEl.disabled = value;
+  if (!value) inputEl.focus();
+}
+function sendMessage(text) {
+  addBubble("user", text);
+  history.push({ role: "user", content: text });
+  setBusy(true);
+  var typing = addBubble("assistant typing", TEXT[lang].typing);
+  fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: history.slice(-10) })
+  })
+    .then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      var reply = (data && data.reply) ? String(data.reply) : TEXT[lang].error;
+      typing.remove();
+      addBubble("assistant", reply);
+      history.push({ role: "assistant", content: reply });
+    })
+    .catch(function () {
+      typing.remove();
+      addBubble("assistant", TEXT[lang].error);
+    })
+    .finally(function () { setBusy(false); });
+}
+formEl.addEventListener("submit", function (event) {
+  event.preventDefault();
+  if (busy) return;
+  var text = inputEl.value.trim();
+  if (!text) return;
+  inputEl.value = "";
+  sendMessage(text);
+});
+inputEl.addEventListener("keydown", function (event) {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    formEl.requestSubmit();
   }
-  history.forEach(function(m){
-    var user = m.role === "user";
-    html += '<div class="row '+(user?"user":"ai")+'"><div class="avatar">'+(user?(LANG==="bn"?"ত":"U"):"C")+'</div><div class="bubble">'+esc(m.content)+'</div></div>';
-  });
-  wrap.innerHTML = html;
-  wrap.querySelectorAll(".chip").forEach(function(b){
-    b.onclick = function(){ input.value = b.getAttribute("data-q"); send(); };
-  });
-  main.scrollTop = main.scrollHeight;
-}
-function save(){ localStorage.setItem("cloud-app-history", JSON.stringify(history.slice(-50))); }
-var busy = false, controller = null, requestId = 0;
-function setBusy(v){ busy=v; sendBtn.disabled=v; input.disabled=false; }
-function showError(e){
-  try{
-    console.error(e);
-    var msg = T[LANG].err + (e && e.message ? " ("+e.message+")" : "");
-    history.push({role:"assistant", content:msg}); save(); render();
-  }catch(err){ console.error(err); }
-}
-async function send(){
-  var text = "";
-  try{
-    text = (input.value||"").trim();
-    if(!text || busy) return;
-    var id = ++requestId;
-    setBusy(true);
-    input.value = ""; input.style.height = "auto";
-    history.push({role:"user", content:text}); save(); render();
-    var row = document.createElement("div");
-    row.className = "row ai"; row.id = "typingRow";
-    row.innerHTML = '<div class="avatar">C</div><div class="bubble typing"><span></span><span></span><span></span></div>';
-    wrap.appendChild(row); main.scrollTop = main.scrollHeight;
-    controller = (window.AbortController ? new AbortController() : null);
-    var timer = setTimeout(function(){ if(controller) controller.abort(); }, 65000);
-    try{
-      var opts = {method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({messages: history.slice(-20)})};
-      if(controller) opts.signal = controller.signal;
-      var r = await fetch("/api/chat", opts);
-      if(!r.ok) throw new Error("http "+r.status);
-      var d = await r.json();
-      if(id!==requestId) return;
-      history.push({role:"assistant", content:(d && d.reply) ? d.reply : T[LANG].err});
-    }catch(e){
-      if(id!==requestId) return;
-      showError(e);
-    }finally{
-      clearTimeout(timer);
-      if(id===requestId){ controller=null; setBusy(false); save(); render(); try{input.focus();}catch(e){} }
-    }
-  }catch(e){
-    try{ setBusy(false); }catch(err){}
-    showError(e);
-  }
-}
-var composerForm = document.getElementById("composerForm");
-if(composerForm){
-  composerForm.addEventListener("submit", function(e){
-    e.preventDefault();
-    try{ send(); }catch(err){ showError(err); }
-  });
-}
-sendBtn.addEventListener("click", function(e){
-  try{ e.preventDefault(); send(); }catch(err){ showError(err); }
 });
-input.addEventListener("keydown", function(e){
-  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); try{send();}catch(err){showError(err);} }
-});
-input.addEventListener("input", function(){
-  try{
-    input.style.height = "auto";
-    input.style.height = Math.min(input.scrollHeight, 140) + "px";
-  }catch(e){ console.error(e); }
-});
-document.getElementById("newChat").onclick = function(){
-  requestId++; if(controller) controller.abort(); controller=null;
-  setBusy(false); history = []; save(); input.value=""; input.style.height="auto";
-  render(); input.focus();
-};
-document.getElementById("langBn").onclick = function(){ LANG = "bn"; applyLang(); };
-document.getElementById("langEn").onclick = function(){ LANG = "en"; applyLang(); };
-applyLang();
+setLang("en");
+addBubble("assistant", TEXT.en.welcome);
 </script>
 </body>
 </html>
