@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -55,21 +55,22 @@ textarea::placeholder{color:var(--muted)}
 <body>
 <header>
   <div class="logo">C</div>
-  <div><h1>Cloud App</h1><p id="tagline">তোমার নিজের AI বন্ধু</p></div>
+  <div><h1>Cloud App</h1><p id="tagline">Your own AI friend</p></div>
   <div class="spacer"></div>
-  <div class="lang"><button id="langBn" class="on">বাংলা</button><button id="langEn">English</button></div>
-  <button class="newbtn" id="newChat">＋ <span id="newTxt">নতুন চ্যাট</span></button>
+  <div class="lang"><button id="langEn" class="on">English</button><button id="langBn">বাংলা</button></div>
+  <button class="newbtn" id="newChat">＋ <span id="newTxt">New chat</span></button>
 </header>
 <main id="main"><div class="wrap" id="wrap"></div></main>
 <footer>
   <div class="composer">
-    <textarea id="input" rows="1" placeholder="Cloud App-কে কিছু লেখো…"></textarea>
+    <textarea id="input" rows="1" placeholder="Message Cloud App…"></textarea>
     <button class="send" id="send" aria-label="Send">↑</button>
   </div>
-  <p class="note" id="note">Cloud App ভুলও করতে পারে। গুরুত্বপূর্ণ তথ্য যাচাই করে নাও।</p>
+  <p class="note" id="note">Cloud App can make mistakes. Check important information.</p>
 </footer>
 <script>
-var LANG = localStorage.getItem("cloud-app-lang") || "bn";
+var LANG = localStorage.getItem("cloud-app-lang-v2") || "en";
+if(LANG!=="en" && LANG!=="bn") LANG="en";
 var history = [];
 try { history = JSON.parse(localStorage.getItem("cloud-app-history") || "[]"); } catch(e){ history = []; }
 var wrap = document.getElementById("wrap"), main = document.getElementById("main");
@@ -95,7 +96,7 @@ function applyLang(){
   document.getElementById("note").textContent = t.note;
   document.getElementById("langBn").className = LANG==="bn" ? "on" : "";
   document.getElementById("langEn").className = LANG==="en" ? "on" : "";
-  localStorage.setItem("cloud-app-lang", LANG);
+  localStorage.setItem("cloud-app-lang-v2", LANG);
   render();
 }
 function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML;}
@@ -108,7 +109,7 @@ function render(){
   }
   history.forEach(function(m){
     var user = m.role === "user";
-    html += '<div class="row '+(user?"user":"ai")+'"><div class="avatar">'+(user?"ত":"C")+'</div><div class="bubble">'+esc(m.content)+'</div></div>';
+    html += '<div class="row '+(user?"user":"ai")+'"><div class="avatar">'+(user?(LANG==="bn"?"ত":"U"):"C")+'</div><div class="bubble">'+esc(m.content)+'</div></div>';
   });
   wrap.innerHTML = html;
   wrap.querySelectorAll(".chip").forEach(function(b){
@@ -117,23 +118,32 @@ function render(){
   main.scrollTop = main.scrollHeight;
 }
 function save(){ localStorage.setItem("cloud-app-history", JSON.stringify(history.slice(-50))); }
-var busy = false;
+var busy = false, controller = null, requestId = 0;
+function setBusy(v){ busy=v; sendBtn.disabled=v; input.disabled=false; }
 function send(){
   var text = input.value.trim();
   if(!text || busy) return;
-  busy = true; sendBtn.disabled = true;
+  var id = ++requestId;
+  setBusy(true);
   history.push({role:"user", content:text}); save(); render();
   input.value = ""; input.style.height = "auto";
   var row = document.createElement("div");
-  row.className = "row ai";
+  row.className = "row ai"; row.id = "typingRow";
   row.innerHTML = '<div class="avatar">C</div><div class="bubble typing"><span></span><span></span><span></span></div>';
   wrap.appendChild(row); main.scrollTop = main.scrollHeight;
-  fetch("/api/chat", {method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({messages: history.slice(-20)})})
-    .then(function(r){ return r.json(); })
-    .then(function(d){ history.push({role:"assistant", content:(d && d.reply) || T[LANG].err}); })
-    .catch(function(){ history.push({role:"assistant", content:T[LANG].err}); })
-    .then(function(){ busy = false; sendBtn.disabled = false; save(); render(); input.focus(); });
+  controller = (window.AbortController ? new AbortController() : null);
+  var timer = setTimeout(function(){ if(controller) controller.abort(); }, 65000);
+  var opts = {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({messages: history.slice(-20)})};
+  if(controller) opts.signal = controller.signal;
+  fetch("/api/chat", opts)
+    .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
+    .then(function(d){ if(id!==requestId) return;
+      history.push({role:"assistant", content:(d && d.reply) ? d.reply : T[LANG].err}); })
+    .catch(function(){ if(id!==requestId) return;
+      history.push({role:"assistant", content:T[LANG].err}); })
+    .then(function(){ clearTimeout(timer); if(id!==requestId) return;
+      controller=null; setBusy(false); save(); render(); input.focus(); });
 }
 sendBtn.onclick = send;
 input.addEventListener("keydown", function(e){
@@ -143,7 +153,11 @@ input.addEventListener("input", function(){
   input.style.height = "auto";
   input.style.height = Math.min(input.scrollHeight, 140) + "px";
 });
-document.getElementById("newChat").onclick = function(){ history = []; save(); render(); input.focus(); };
+document.getElementById("newChat").onclick = function(){
+  requestId++; if(controller) controller.abort(); controller=null;
+  setBusy(false); history = []; save(); input.value=""; input.style.height="auto";
+  render(); input.focus();
+};
 document.getElementById("langBn").onclick = function(){ LANG = "bn"; applyLang(); };
 document.getElementById("langEn").onclick = function(){ LANG = "en"; applyLang(); };
 applyLang();
