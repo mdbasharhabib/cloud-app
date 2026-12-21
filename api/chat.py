@@ -6,7 +6,7 @@ Returns {"reply":"..."}
 Uses env API_KEY, AI_API_KEY or ANTHROPIC_API_KEY with the paid API endpoint.
 Key never hardcoded.
 """
-import json, os, re, sys, urllib.request
+import json, os, re, sys, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler
 
 API_KEY = (os.environ.get("API_KEY") or os.environ.get("AI_API_KEY") or os.environ.get("ANTHROPIC_API_KEY") or "").strip()
@@ -83,6 +83,13 @@ def ai_reply(messages):
     full = [{"role": "system", "content": SYSTEM_PROMPT}] + messages[-10:]
     try:
         return _post_chat(OPENAI_URL, OPENAI_MODEL, full, API_KEY, timeout=25)
+    except urllib.error.HTTPError as exc:
+        try:
+            body = exc.read().decode("utf-8", "replace")[:500]
+        except Exception:
+            body = ""
+        print(f"[ai] endpoint HTTP {exc.code}: {body}", file=sys.stderr)
+        return None
     except Exception as exc:
         print(f"[ai] endpoint failed: {exc}", file=sys.stderr)
         return None
