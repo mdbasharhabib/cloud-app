@@ -18,18 +18,24 @@ SYSTEM_PROMPT = (
     "Keep replies conversational and not too long unless asked for detail."
 )
 
-OPENAI_URL = "https://api.xingchiapi.com/v1/chat/completions"
+OPENAI_URL = "https://api.xingchiapi.com/v1/responses"
 MODELS = ["gpt-5.4-mini","gpt-5.4","gpt-5.5","gpt-5.2"]
 
 def _post_chat(url, model, messages, key=None, timeout=15):
-    body = json.dumps({"model": model, "messages": messages}).encode()
+    body = json.dumps({"model": model, "input": messages, "store": False}).encode()
     headers = {"Content-Type": "application/json", "User-Agent": "cloud-app/1.0"}
     if key:
         headers["Authorization"] = f"Bearer {key}"
     req = urllib.request.Request(url, data=body, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         data = json.loads(r.read().decode("utf-8", "replace"))
-    text = data["choices"][0]["message"]["content"]
+    text = data.get("output_text")
+    if not text:
+        parts=[]
+        for o in data.get("output") or []:
+            for c in o.get("content") or []:
+                if c.get("text"): parts.append(c["text"])
+        text="".join(parts)
     return text.strip() if isinstance(text, str) and text.strip() else None
 
 GREETINGS = {
