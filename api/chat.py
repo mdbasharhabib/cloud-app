@@ -12,9 +12,9 @@ from http.server import BaseHTTPRequestHandler
 API_KEY = (os.environ.get("API_KEY") or os.environ.get("AI_API_KEY") or "").strip()
 SYSTEM_PROMPT = (
     "You are Cloud App, a friendly personal AI assistant. "
-    "Talk normally and naturally, like a helpful friend. Always reply in "
-    "Bengali (Bangla script) by default. Only reply in English or Roman "
-    "Bengali if the user clearly writes in that language. "
+    "Talk normally and naturally, like a helpful friend. Reply in English "
+    "by default. Reply in Bengali (Bangla script) if the user writes in "
+    "Bengali, and in Roman Bengali if the user writes Roman Bengali. "
     "Keep replies conversational and not too long unless asked for detail."
 )
 
@@ -25,13 +25,13 @@ ENDPOINTS = [
     ("airforce", "https://api.airforce/v1/chat/completions", "llama-3.1-70b", False),
 ]
 
-def _post_chat(url, model, messages, key=None):
+def _post_chat(url, model, messages, key=None, timeout=15):
     body = json.dumps({"model": model, "messages": messages}).encode()
     headers = {"Content-Type": "application/json", "User-Agent": "cloud-app/1.0"}
     if key:
         headers["Authorization"] = f"Bearer {key}"
     req = urllib.request.Request(url, data=body, headers=headers)
-    with urllib.request.urlopen(req, timeout=25) as r:
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         data = json.loads(r.read().decode("utf-8", "replace"))
     text = data["choices"][0]["message"]["content"]
     return text.strip() if isinstance(text, str) and text.strip() else None
@@ -42,7 +42,7 @@ def ai_reply(messages):
         if needs_key and not API_KEY:
             continue
         try:
-            text = _post_chat(url, model, full, API_KEY if needs_key else None)
+            text = _post_chat(url, model, full, API_KEY if needs_key else None, timeout=20 if needs_key else 12)
             if text:
                 return text
         except Exception as exc:
@@ -53,7 +53,7 @@ def ai_reply(messages):
         prompt = f"{SYSTEM_PROMPT}\n\nUser: {last}\nAssistant:"
         url = "https://text.pollinations.ai/" + urllib.parse.quote(prompt, safe="")
         req = urllib.request.Request(url, headers={"User-Agent": "cloud-app/1.0"})
-        with urllib.request.urlopen(req, timeout=25) as r:
+        with urllib.request.urlopen(req, timeout=10) as r:
             text = r.read().decode("utf-8", "replace").strip()
         if text and not text.startswith("{"):
             return text
