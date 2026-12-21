@@ -39,9 +39,8 @@ API_BASE = "https://api.telegram.org/bot{token}/{method}"
 SYSTEM_PROMPT = (
     "You are a friendly personal AI assistant chatting on Telegram. "
     "Talk normally and naturally, like a helpful friend. "
-    "Always reply in the same language the user wrote in "
-    "(Bengali if they write Bengali, English if they write English, "
-    "and match Roman Bengali if they write that way). "
+    "Always reply in Bengali (Bangla script) by default. "
+    "Only reply in English or Roman Bengali if the user clearly writes in that language. "
     "Keep replies conversational and not too long unless the user asks "
     "for detail. Be honest if you don't know something."
 )
@@ -77,36 +76,42 @@ def send_message(chat_id, text):
         tg("sendMessage", {"chat_id": chat_id, "text": text[i:i + 4000]})
 
 
+def _post_chat(url, model, messages, headers):
+    payload = {"model": model, "messages": messages}
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        data = json.loads(resp.read().decode("utf-8", errors="replace"))
+    return data["choices"][0]["message"]["content"].strip() or None
+
+
 def ai_reply(chat_id, user_text):
-    """Ask the free AI text endpoint. Returns reply text or None."""
+    """Try free no-key AI endpoints in order. Returns reply text or None."""
     history = HISTORY[chat_id]
     headers = {"User-Agent": "cloud-app-bot/1.0", "Content-Type": "application/json"}
     if AI_API_KEY:
         headers["Authorization"] = f"Bearer {AI_API_KEY}"
-    # Primary: POST OpenAI-compatible endpoint (GET breaks on Bengali/long prompts)
-    try:
-        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-        for role, msg in history:
-            messages.append({"role": "user" if role == "User" else "assistant", "content": msg})
-        messages.append({"role": "user", "content": user_text})
-        payload = {"model": "openai", "messages": messages}
-        req = urllib.request.Request("https://text.pollinations.ai/openai",
-            data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=50) as resp:
-            data = json.loads(resp.read().decode("utf-8", errors="replace"))
-        content = data["choices"][0]["message"]["content"].strip()
-        if content:
-            return content
-    except Exception as exc:
-        print(f"[ai] POST failed: {exc}", file=sys.stderr)
-    # Fallback: old GET endpoint
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    for role, msg in history:
+        messages.append({"role": "user" if role == "User" else "assistant", "content": msg})
+    messages.append({"role": "user", "content": user_text})
+    for name, url, model in [
+        ("pollinations-post", "https://text.pollinations.ai/openai", "openai"),
+        ("airforce", "https://api.airforce/v1/chat/completions", "llama-3.1-70b"),
+    ]:
+        try:
+            out = _post_chat(url, model, messages, headers)
+            if out:
+                return out
+        except Exception as exc:
+            print(f"[ai] {name} failed: {exc}", file=sys.stderr)
+    # Pollinations GET fallback
     convo = "\n".join(f"{role}: {msg}" for role, msg in history)
     prompt = (f"{SYSTEM_PROMPT}\n\n" + (f"Conversation so far:\n{convo}\n\n" if convo else "")
               + f"User: {user_text}\nAssistant:")
     url = AI_ENDPOINT.rstrip("/") + "/" + urllib.parse.quote(prompt, safe="")
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "cloud-app-bot/1.0", **({"Authorization": f"Bearer {AI_API_KEY}"} if AI_API_KEY else {})})
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with urllib.request.urlopen(req, timeout=25) as resp:
             text = resp.read().decode("utf-8", errors="replace").strip()
         if text.startswith("{"):
             try:
@@ -118,7 +123,7 @@ def ai_reply(chat_id, user_text):
                 pass
         return text or None
     except Exception as exc:
-        print(f"[ai] GET failed: {exc}", file=sys.stderr)
+        print(f"[ai] pollinations-get failed: {exc}", file=sys.stderr)
         return None
 
 
