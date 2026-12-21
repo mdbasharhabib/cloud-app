@@ -40,42 +40,43 @@ def send(chat_id, text):
     for i in range(0, len(text), 4000):
         tg("sendMessage", {"chat_id": chat_id, "text": text[i:i+4000]})
 
+def _post_chat(url, model, messages, headers):
+    payload={"model":model,"messages":messages}
+    req=urllib.request.Request(url,data=json.dumps(payload).encode("utf-8"),headers=headers,method="POST")
+    with urllib.request.urlopen(req,timeout=25) as r:
+        data=json.loads(r.read().decode("utf-8","replace"))
+    return data["choices"][0]["message"]["content"].strip() or None
+
 def ai_reply(user_text):
-    headers = {"User-Agent": "cloud-app-bot/1.0", "Content-Type": "application/json"}
-    if AI_API_KEY:
-        headers["Authorization"] = f"Bearer {AI_API_KEY}"
-    # Primary: POST OpenAI-compatible endpoint (GET breaks on Bengali/long prompts)
+    headers={"User-Agent":"cloud-app-bot/1.0","Content-Type":"application/json"}
+    if AI_API_KEY: headers["Authorization"]=f"Bearer {AI_API_KEY}"
+    messages=[{"role":"system","content":SYSTEM_PROMPT},{"role":"user","content":user_text}]
+    # Free no-key endpoints, in order
+    for name,url,model in [
+        ("pollinations-post","https://text.pollinations.ai/openai","openai"),
+        ("airforce","https://api.airforce/v1/chat/completions","llama-3.1-70b"),
+    ]:
+        try:
+            out=_post_chat(url,model,messages,headers)
+            if out: return out
+        except Exception as exc:
+            print(f"[ai] {name} failed: {exc}",file=sys.stderr)
+    # Pollinations GET fallback
+    prompt=f"{SYSTEM_PROMPT}\n\nUser: {user_text}\nAssistant:"
+    url=AI_ENDPOINT.rstrip("/")+"/"+urllib.parse.quote(prompt,safe="")
     try:
-        payload = {"model": "openai", "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_text}]}
-        req = urllib.request.Request("https://text.pollinations.ai/openai",
-            data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=50) as r:
-            data = json.loads(r.read().decode("utf-8", "replace"))
-        content = data["choices"][0]["message"]["content"].strip()
-        if content:
-            return content
-    except Exception as exc:
-        print(f"[ai] POST failed: {exc}", file=sys.stderr)
-    # Fallback: old GET endpoint
-    prompt = f"{SYSTEM_PROMPT}\n\nUser: {user_text}\nAssistant:"
-    url = AI_ENDPOINT.rstrip("/") + "/" + urllib.parse.quote(prompt, safe="")
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "cloud-app-bot/1.0", **({"Authorization": f"Bearer {AI_API_KEY}"} if AI_API_KEY else {})})
-        with urllib.request.urlopen(req, timeout=45) as r:
-            text = r.read().decode("utf-8", "replace").strip()
+        req=urllib.request.Request(url,headers={"User-Agent":"cloud-app-bot/1.0",**({"Authorization":f"Bearer {AI_API_KEY}"} if AI_API_KEY else {})})
+        with urllib.request.urlopen(req,timeout=25) as r:
+            text=r.read().decode("utf-8","replace").strip()
         if text.startswith("{"):
             try:
-                data = json.loads(text)
-                for k in ("response", "text", "reply", "content"):
-                    if isinstance(data.get(k), str) and data[k].strip():
-                        return data[k].strip()
-            except json.JSONDecodeError:
-                pass
+                data=json.loads(text)
+                for k in ("response","text","reply","content"):
+                    if isinstance(data.get(k),str) and data[k].strip(): return data[k].strip()
+            except json.JSONDecodeError: pass
         return text or None
     except Exception as exc:
-        print(f"[ai] GET failed: {exc}", file=sys.stderr)
+        print(f"[ai] pollinations-get failed: {exc}",file=sys.stderr)
         return None
 
 def fallback(user_text):
