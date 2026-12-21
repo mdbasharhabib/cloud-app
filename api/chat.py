@@ -3,7 +3,7 @@
 POST /api/chat  {"messages":[{"role":"user","content":"..."}]}
 Returns {"reply":"..."}
 
-Uses env API_KEY or AI_API_KEY with the paid OpenAI endpoint.
+Uses env API_KEY or AI_API_KEY with the paid API endpoint.
 Key never hardcoded.
 """
 import json, os, re, sys, urllib.request
@@ -18,8 +18,8 @@ SYSTEM_PROMPT = (
     "Keep replies conversational and not too long unless asked for detail."
 )
 
-OPENAI_URL = "https://api.openai.com/v1/chat/completions"
-OPENAI_MODEL = "gpt-4o-mini"
+OPENAI_URL = "https://api.xingchiapi.com/v1/chat/completions"
+OPENAI_MODEL = "gpt-5.4-mini"
 
 def _post_chat(url, model, messages, key=None, timeout=15):
     body = json.dumps({"model": model, "messages": messages}).encode()
