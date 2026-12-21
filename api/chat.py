@@ -22,7 +22,10 @@ OPENAI_URL = "https://api.xingchiapi.com/v1/responses"
 MODELS = ["gpt-5.4-mini","gpt-5.4","gpt-5.5","gpt-5.2"]
 
 def _post_chat(url, model, messages, key=None, timeout=15):
-    body = json.dumps({"model": model, "input": messages, "store": False}).encode()
+    if "responses" in url:
+        body = json.dumps({"model": model, "input": messages, "store": False}).encode()
+    else:
+        body = json.dumps({"model": model, "messages": messages}).encode()
     headers = {"Content-Type": "application/json", "User-Agent": "cloud-app/1.0"}
     if key:
         headers["Authorization"] = f"Bearer {key}"
@@ -30,6 +33,8 @@ def _post_chat(url, model, messages, key=None, timeout=15):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         data = json.loads(r.read().decode("utf-8", "replace"))
     text = data.get("output_text")
+    if not text and data.get("choices"):
+        text = data["choices"][0]["message"]["content"]
     if not text:
         parts=[]
         for o in data.get("output") or []:
@@ -84,10 +89,8 @@ def ai_reply(messages):
     instant = instant_reply(messages)
     if instant:
         return instant
-    if not API_KEY:
-        return None
     full = [{"role": "system", "content": SYSTEM_PROMPT}] + messages[-10:]
-    for model in MODELS:
+    for model in (MODELS if API_KEY else []):
         try:
             r=_post_chat(OPENAI_URL, model, full, API_KEY, timeout=25)
             if r: return r
@@ -98,6 +101,13 @@ def ai_reply(messages):
             print(f"[ai] {model} HTTP {exc.code}: {body}", file=sys.stderr)
         except Exception as exc:
             print(f"[ai] {model} failed: {exc}", file=sys.stderr)
+    free=[("https://api.kilo.ai/api/gateway/chat/completions","kilo-auto/free"),("https://text.pollinations.ai/openai","openai"),("https://api.airforce/v1/chat/completions","llama-3.1-70b")]
+    for url,model in free:
+        try:
+            r=_post_chat(url, model, full, None, timeout=25)
+            if r: return r
+        except Exception as exc:
+            print(f"[ai] free {model} failed: {exc}", file=sys.stderr)
     return None
     try:
         return _post_chat(OPENAI_URL, MODELS[0], full, API_KEY, timeout=25)
