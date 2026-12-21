@@ -1,1 +1,1 @@
-{  "functions": {    "api/chat.py": {      "maxDuration": 60    }  }}
+{"functions":{"api/chat.py":{"maxDuration":60},"api/image.py":{"maxDuration":60}}}
