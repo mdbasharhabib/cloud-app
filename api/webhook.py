@@ -7,17 +7,25 @@ project settings, then point Telegram at this endpoint:
 Stdlib only. Token is read only from the environment, never hardcoded.
 """
 import json, os, sys, urllib.parse, urllib.request
+from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler
 
 TOKEN = (os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("TELEGRAM_BOT_TOOEN") or "").strip()
 AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
 AI_ENDPOINT = os.environ.get("AI_ENDPOINT", "https://text.pollinations.ai/").strip()
+AI_CHAT_ENDPOINT = os.environ.get(
+    "AI_CHAT_ENDPOINT",
+    "https://text.pollinations.ai/openai",
+).strip()
 SYSTEM_PROMPT = (
     "You are a friendly personal AI assistant chatting on Telegram. "
     "Talk normally and naturally, like a helpful friend. Always reply in "
-    "Bengali (Bangla script) by default. Only reply in English or Roman Bengali if the user clearly writes in that language. "
-    "Keep replies conversational and not too long unless asked for detail."
+    "the same language the user wrote in (Bengali if they write Bengali, "
+    "English if they write English, and match Roman Bengali if they write "
+    "that way). Keep replies conversational and not too long unless the "
+    "user asks for detail. Be honest if you do not know something."
 )
+HISTORY = defaultdict(lambda: deque(maxlen=12))
 
 def is_bengali(text):
     return any("\u0980" <= ch <= "\u09ff" for ch in text)
@@ -40,20 +48,33 @@ def send(chat_id, text):
     for i in range(0, len(text), 4000):
         tg("sendMessage", {"chat_id": chat_id, "text": text[i:i+4000]})
 
-def ai_reply(user_text):
+def ai_reply(user_text, chat_id=None):
     headers = {"User-Agent": "cloud-app-bot/1.0", "Content-Type": "application/json"}
     if AI_API_KEY:
         headers["Authorization"] = f"Bearer {AI_API_KEY}"
     # Primary: POST OpenAI-compatible endpoint (GET breaks on Bengali/long prompts)
     try:
-        payload = {"model": "openai", "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_text}]}
-        req = urllib.request.Request("https://text.pollinations.ai/openai",
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+        if chat_id is not None:
+            for role, message in HISTORY[chat_id]:
+                messages.append({
+                    "role": "user" if role == "User" else "assistant",
+                    "content": message,
+                })
+        messages.append({"role": "user", "content": user_text})
+        payload = {"model": "openai", "messages": messages}
+        req = urllib.request.Request(AI_CHAT_ENDPOINT,
             data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
         with urllib.request.urlopen(req, timeout=50) as r:
             data = json.loads(r.read().decode("utf-8", "replace"))
-        content = data["choices"][0]["message"]["content"].strip()
+        content = data["choices"][0]["message"]["content"]
+        if isinstance(content, list):
+            content = "".join(
+                part.get("text", "")
+                for part in content
+                if isinstance(part, dict)
+            )
+        content = content.strip() if isinstance(content, str) else ""
         if content:
             return content
     except Exception as exc:
@@ -101,7 +122,10 @@ def handle(update):
         send(chat_id, "শুধু মেসেজ পাঠাও, আমি উত্তর দেব।\n/start - শুরু করো\n/help - সাহায্য\n\nJust send a message and I'll reply.\n/start - start\n/help - help")
     else:
         tg("sendChatAction", {"chat_id": chat_id, "action": "typing"})
-        send(chat_id, ai_reply(text) or fallback(text))
+        reply = ai_reply(text, chat_id) or fallback(text)
+        HISTORY[chat_id].append(("User", text))
+        HISTORY[chat_id].append(("Assistant", reply))
+        send(chat_id, reply)
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):

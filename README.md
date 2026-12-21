@@ -44,7 +44,8 @@ python bot.py
 ```
 
 Optional: `AI_API_KEY` if your AI endpoint needs a key, and `AI_ENDPOINT`
-to use a different AI text endpoint.
+to use a different AI text endpoint. Use `AI_CHAT_ENDPOINT` to override the
+OpenAI-compatible POST endpoint.
 
 > ⚠️ **Safety: never share your bot token with anyone, and never put it in
 > code or commit it to GitHub.** Anyone with the token can fully control

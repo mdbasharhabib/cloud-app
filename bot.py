@@ -33,6 +33,10 @@ from collections import defaultdict, deque
 TOKEN = (os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("TELEGRAM_BOT_TOOEN") or "").strip()
 AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
 AI_ENDPOINT = os.environ.get("AI_ENDPOINT", "https://text.pollinations.ai/").strip()
+AI_CHAT_ENDPOINT = os.environ.get(
+    "AI_CHAT_ENDPOINT",
+    "https://text.pollinations.ai/openai",
+).strip()
 
 API_BASE = "https://api.telegram.org/bot{token}/{method}"
 
@@ -90,11 +94,18 @@ def ai_reply(chat_id, user_text):
             messages.append({"role": "user" if role == "User" else "assistant", "content": msg})
         messages.append({"role": "user", "content": user_text})
         payload = {"model": "openai", "messages": messages}
-        req = urllib.request.Request("https://text.pollinations.ai/openai",
+        req = urllib.request.Request(AI_CHAT_ENDPOINT,
             data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
         with urllib.request.urlopen(req, timeout=50) as resp:
             data = json.loads(resp.read().decode("utf-8", errors="replace"))
-        content = data["choices"][0]["message"]["content"].strip()
+        content = data["choices"][0]["message"]["content"]
+        if isinstance(content, list):
+            content = "".join(
+                part.get("text", "")
+                for part in content
+                if isinstance(part, dict)
+            )
+        content = content.strip() if isinstance(content, str) else ""
         if content:
             return content
     except Exception as exc:
