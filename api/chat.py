@@ -21,6 +21,7 @@ SYSTEM_PROMPT = (
 # (name, url, model, needs_key)
 ENDPOINTS = [
     ("openai", "https://api.openai.com/v1/chat/completions", "gpt-4o-mini", True),
+    ("kilo", "https://api.kilo.ai/api/gateway/chat/completions", "kilo-auto/free", False),
     ("pollinations", "https://text.pollinations.ai/openai", "openai", False),
     ("airforce", "https://api.airforce/v1/chat/completions", "llama-3.1-70b", False),
 ]
