@@ -6,7 +6,7 @@ Returns {"reply":"..."}
 Uses env API_KEY, AI_API_KEY or ANTHROPIC_API_KEY with the paid API endpoint.
 Key never hardcoded.
 """
-import json, os, re, sys, urllib.error, urllib.request
+import json, os, re, sys, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler
 
 API_KEY = (os.environ.get("API_KEY") or os.environ.get("AI_API_KEY") or os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("THE_OPEN_API_KEY") or "").strip()
@@ -86,6 +86,12 @@ def instant_reply(messages):
     return GREETINGS.get(last)
 
 def ai_reply(messages):
+    last=(messages[-1]["content"] if messages else "").strip()
+    low=last.lower()
+    if any(w in low for w in ("photo","image","picture","draw","ছবি","ফটো","ইমেজ")) and any(w in low for w in ("make","create","generate","draw","বানাও","তৈরি","আঁক","দাও","generate")):
+        prompt=re.sub(r"^(make|create|generate|draw)\s+(a\s+|an\s+)?(photo|image|picture)\s+(of\s+)?","",low)
+        prompt=prompt.strip() or last
+        return "IMG:https://image.pollinations.ai/prompt/"+urllib.parse.quote(prompt)+"?width=1024&height=1024&nologo=true"
     instant = instant_reply(messages)
     if instant:
         return instant
